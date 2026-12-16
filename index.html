@@ -1,0 +1,335 @@
+<!doctype html>
+<!-- kredit-HDWijaya: Template oleh HDWijaya (@h4dypurnomo) — https://aitsumerahputih.com. Lisensi Nonkomersial HDWijaya Studio: wajib kredit, dilarang dijual (lihat LICENSE). -->
+<html lang="id" data-mode="terang" class="memuat">
+<head>
+<script src="tema.js"></script>
+<script>(function(){var m=(window.TEMA&&TEMA.mode)||'terang';if(m==='auto')m=matchMedia('(prefers-color-scheme: dark)').matches?'gelap':'terang';document.documentElement.setAttribute('data-mode',m);})();</script>
+<link rel="stylesheet" href="tema.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#166534">
+<title>Kas Warung</title>
+<link rel="icon" href="ikon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontTema" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-bagian="latar">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-rumah" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-utang" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-grafik" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-atur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-hapus" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-mundur" viewBox="0 0 24 24"><path d="M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9l-6 6M11 9l6 6"/></symbol>
+  <symbol id="i-kiri" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-kanan" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-naik" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+  <symbol id="i-turun" viewBox="0 0 24 24"><path d="M17 7L7 17M16 17H7V8"/></symbol>
+  <symbol id="i-dompet" viewBox="0 0 24 24"><path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/></symbol>
+  <symbol id="i-kunci" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-unduh" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-unggah" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M4 3h16"/></symbol>
+  <symbol id="i-salin" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cek" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-piala" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-barcode" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></symbol>
+  <symbol id="i-kotak" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-pensil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-kosong" viewBox="0 0 24 24"><path d="M4 7l2-3h12l2 3M4 7v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7M4 7h16M9 11h6"/></symbol>
+</svg>
+
+<div class="kerangka">
+  <aside class="samping" data-bagian="nav" aria-label="Menu utama">
+    <div class="merek">
+      <img id="logoUsaha" src="img/logo.svg" alt="Logo usaha" width="40" height="40">
+      <div><b data-tema-nama>Warung Sembako YARIS</b><span>Kas Warung</span></div>
+    </div>
+    <nav class="menu">
+      <button class="nav aktif" data-hal="hari" aria-current="page"><svg><use href="#i-rumah"/></svg><span>Hari ini</span></button>
+      <button class="nav" data-hal="barang"><svg><use href="#i-kotak"/></svg><span>Barang</span></button>
+      <button class="nav" data-hal="utang"><svg><use href="#i-utang"/></svg><span>Kasbon</span></button>
+      <button class="nav" data-hal="laporan"><svg><use href="#i-grafik"/></svg><span>Laporan</span></button>
+      <button class="nav" data-hal="atur"><svg><use href="#i-atur"/></svg><span>Data</span></button>
+    </nav>
+    <div class="samping-kaki">Data tersimpan di perangkat ini.<br>Rajin backup, ya.</div>
+  </aside>
+
+  <main id="utama">
+    <!-- ===== HARI INI ===== -->
+    <section class="hal aktif" id="hal-hari" aria-labelledby="jHari">
+      <header class="kepala">
+        <div>
+          <p class="sapa" id="sapa">Selamat pagi</p>
+          <h1 id="jHari">Kas hari ini</h1>
+        </div>
+        <div class="tgl-pil">
+          <button class="ikon-btn" id="hariMundur" aria-label="Hari sebelumnya"><svg><use href="#i-kiri"/></svg></button>
+          <span id="labelTgl">Memuat</span>
+          <button class="ikon-btn" id="hariMaju" aria-label="Hari berikutnya"><svg><use href="#i-kanan"/></svg></button>
+        </div>
+      </header>
+
+      <div class="grid-hari">
+        <div class="kolom-kiri">
+          <article class="untung panel" data-bagian="panel" aria-live="polite">
+            <div class="untung-atas">
+              <span class="label">Untung hari ini</span>
+              <span class="pil-status" id="statusUntung">Untung</span>
+            </div>
+            <p class="angka-besar" id="angkaUntung">Rp0</p>
+            <div class="untung-rinci">
+              <div class="rinci masuk"><span class="titik"><svg><use href="#i-naik"/></svg></span><div><small>Uang masuk</small><b id="totMasuk">Rp0</b></div></div>
+              <div class="rinci keluar"><span class="titik"><svg><use href="#i-turun"/></svg></span><div><small>Uang keluar</small><b id="totKeluar">Rp0</b></div></div>
+            </div>
+            <div class="untung-bar" aria-hidden="true"><i id="barMasuk"></i></div>
+          </article>
+
+          <article class="kas panel" data-bagian="panel">
+            <div class="kas-sel">
+              <small>Kas awal (laci pagi)</small>
+              <button class="kas-nilai" id="ubahKasAwal" aria-label="Ubah kas awal"><b id="kasAwal">Rp0</b><svg><use href="#i-atur"/></svg></button>
+            </div>
+            <div class="kas-panah" aria-hidden="true"><svg><use href="#i-kanan"/></svg></div>
+            <div class="kas-sel">
+              <small>Kas akhir (seharusnya)</small>
+              <b id="kasAkhir">Rp0</b>
+              <small class="kas-catatan" id="kasNonTunai" hidden></small>
+            </div>
+            <div class="kas-sel">
+              <small>Hitung laci</small>
+              <button class="tombol kecil garis" id="tutupKas"><svg><use href="#i-kunci"/></svg><span>Tutup kas</span></button>
+            </div>
+            <p class="kas-selisih" id="kasSelisih" hidden></p>
+          </article>
+
+          <article class="panel daftar-panel" data-bagian="panel">
+            <div class="panel-kepala">
+              <h2>Catatan hari ini <span class="hitung" id="jmlCatat">0</span></h2>
+              <div class="seg kecil" role="tablist" aria-label="Saring catatan">
+                <button role="tab" aria-selected="true" data-saring="semua">Semua</button>
+                <button role="tab" aria-selected="false" data-saring="masuk">Masuk</button>
+                <button role="tab" aria-selected="false" data-saring="keluar">Keluar</button>
+              </div>
+            </div>
+            <ul class="catatan" id="daftarCatat"></ul>
+          </article>
+        </div>
+
+        <!-- Panel catat: numpad -->
+        <aside class="catat panel" id="panelCatat" data-bagian="panel" aria-labelledby="jCatat">
+          <div class="catat-kepala">
+            <h2 id="jCatat">Catat cepat</h2>
+            <button class="ikon-btn tutup-lembar" id="tutupLembar" aria-label="Tutup"><svg><use href="#i-x"/></svg></button>
+          </div>
+          <div class="jenis" role="radiogroup" aria-label="Jenis catatan">
+            <button role="radio" aria-checked="true" data-jenis="masuk" class="jenis-btn"><svg><use href="#i-naik"/></svg>Uang masuk</button>
+            <button role="radio" aria-checked="false" data-jenis="keluar" class="jenis-btn"><svg><use href="#i-turun"/></svg>Uang keluar</button>
+            <i class="jenis-geser" aria-hidden="true"></i>
+          </div>
+          <section class="keranjang" id="keranjang" aria-label="Barang yang di-scan" hidden>
+            <div class="keranjang-kepala"><b>Barang <span class="hitung" id="jmlKeranjang">0</span></b><button type="button" class="tautan-btn" id="kosongkanKeranjang">Kosongkan</button></div>
+            <ul id="daftarKeranjang"></ul>
+          </section>
+          <div class="layar" aria-live="polite">
+            <small id="layarLabel">Penjualan</small>
+            <output id="layarAngka" class="layar-angka">Rp0</output>
+          </div>
+          <div class="metode-wrap" id="metodeWrap">
+            <div class="seg kecil metode" role="radiogroup" aria-label="Cara bayar">
+              <button type="button" role="radio" aria-checked="true" data-metode="tunai">Tunai</button>
+              <button type="button" role="radio" aria-checked="false" data-metode="qris">QRIS</button>
+              <button type="button" role="radio" aria-checked="false" data-metode="transfer">Transfer</button>
+              <button type="button" role="radio" aria-checked="false" data-metode="kasbon">Kasbon</button>
+            </div>
+            <div class="pelanggan-wrap" id="pelangganWrap" hidden>
+              <label for="inPelanggan" class="label">Nama pelanggan (kasbon)</label>
+              <input id="inPelanggan" list="dlPelanggan" autocomplete="off" maxlength="40" placeholder="Nama pelanggan">
+              <datalist id="dlPelanggan"></datalist>
+            </div>
+          </div>
+          <div class="cepat" aria-label="Tambah cepat">
+            <button data-tambah="2000">+2rb</button><button data-tambah="5000">+5rb</button><button data-tambah="10000">+10rb</button><button data-tambah="50000">+50rb</button>
+          </div>
+          <div class="barang-wrap">
+            <label for="inBarang" class="label">Barang / keterangan</label>
+            <div class="baris-barang">
+              <input id="inBarang" list="dlBarang" placeholder="mis. Mi instan, Kopi sachet" autocomplete="off" maxlength="40">
+              <button type="button" class="tombol garis ikon-saja" id="scanCatat" aria-label="Scan barcode dengan kamera"><svg aria-hidden="true"><use href="#i-barcode"/></svg></button>
+            </div>
+            <datalist id="dlBarang"></datalist>
+            <div class="chip-barang" id="chipBarang"></div>
+          </div>
+          <div class="numpad" role="group" aria-label="Papan angka">
+            <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+            <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+            <button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
+            <button data-n="000">000</button><button data-n="0">0</button><button data-n="del" aria-label="Hapus satu angka"><svg><use href="#i-mundur"/></svg></button>
+          </div>
+          <button class="tombol utama besar" id="btnCatat" data-bagian="utama"><svg><use href="#i-cek"/></svg><span>Catat uang masuk</span></button>
+        </aside>
+      </div>
+      <button class="fab" id="fab" data-bagian="utama" aria-label="Catat uang"><svg><use href="#i-plus"/></svg><span>Catat</span></button>
+    </section>
+
+    <!-- ===== BARANG ===== -->
+    <section class="hal" id="hal-barang" aria-labelledby="jBarang" hidden>
+      <header class="kepala">
+        <div><p class="sapa">Stok &amp; harga</p><h1 id="jBarang">Barang</h1></div>
+        <div class="baris-tombol rapat">
+          <button class="tombol garis" id="scanBarang"><svg aria-hidden="true"><use href="#i-barcode"/></svg><span>Scan barang</span></button>
+          <button class="tombol utama" id="tambahBarang" data-bagian="utama"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Tambah barang</span></button>
+        </div>
+      </header>
+      <div class="ringkas-barang">
+        <article class="panel stat" data-bagian="panel"><small>Jenis barang</small><b id="jmlBarang">0</b></article>
+        <article class="panel stat" data-bagian="panel"><small>Nilai stok (harga beli)</small><b id="nilaiStok">Rp0</b></article>
+        <article class="panel stat perlu" data-bagian="panel"><small>Perlu belanja</small><b id="perluBelanja">0</b></article>
+      </div>
+      <article class="panel" data-bagian="panel">
+        <div class="panel-kepala">
+          <div class="cari"><label class="sr" for="cariBarang">Cari barang</label><input id="cariBarang" type="search" placeholder="Cari nama atau barcode" autocomplete="off"></div>
+          <div class="seg kecil" role="tablist" aria-label="Saring stok">
+            <button role="tab" aria-selected="true" data-stok="semua">Semua</button>
+            <button role="tab" aria-selected="false" data-stok="menipis">Menipis</button>
+            <button role="tab" aria-selected="false" data-stok="habis">Habis</button>
+          </div>
+        </div>
+        <ul class="daftar-barang" id="daftarBarang"></ul>
+      </article>
+    </section>
+
+    <!-- ===== KASBON ===== -->
+    <section class="hal" id="hal-utang" aria-labelledby="jUtang" hidden>
+      <header class="kepala">
+        <div><p class="sapa">Utang pelanggan</p><h1 id="jUtang">Kasbon</h1></div>
+        <button class="tombol utama" id="tambahUtang" data-bagian="utama"><svg><use href="#i-plus"/></svg><span>Kasbon baru</span></button>
+      </header>
+      <div class="ringkas-utang">
+        <article class="panel stat" data-bagian="panel"><small>Total belum lunas</small><b id="totUtang">Rp0</b></article>
+        <article class="panel stat" data-bagian="panel"><small>Pelanggan berutang</small><b id="jmlUtang">0</b></article>
+      </div>
+      <ul class="daftar-utang" id="daftarUtang"></ul>
+    </section>
+
+    <!-- ===== LAPORAN ===== -->
+    <section class="hal" id="hal-laporan" aria-labelledby="jLap" hidden>
+      <header class="kepala">
+        <div><p class="sapa">Ringkasan</p><h1 id="jLap">Laporan</h1></div>
+        <div class="seg" role="tablist" aria-label="Rentang laporan">
+          <button role="tab" aria-selected="true" data-rentang="minggu">Mingguan</button>
+          <button role="tab" aria-selected="false" data-rentang="bulan">Bulanan</button>
+        </div>
+      </header>
+      <div class="lap-nav">
+        <button class="ikon-btn" id="lapMundur" aria-label="Periode sebelumnya"><svg><use href="#i-kiri"/></svg></button>
+        <b id="lapLabel">Memuat</b>
+        <button class="ikon-btn" id="lapMaju" aria-label="Periode berikutnya"><svg><use href="#i-kanan"/></svg></button>
+      </div>
+      <div class="stat-grid">
+        <article class="panel stat" data-bagian="panel"><small>Uang masuk</small><b id="lapMasuk">Rp0</b></article>
+        <article class="panel stat" data-bagian="panel"><small>Uang keluar</small><b id="lapKeluar">Rp0</b></article>
+        <article class="panel stat sorot-stat" data-bagian="utama"><small>Untung bersih</small><b id="lapUntung">Rp0</b></article>
+        <article class="panel stat" data-bagian="panel"><small>Rata-rata / hari</small><b id="lapRata">Rp0</b></article>
+        <article class="panel stat" data-bagian="panel"><small>Laba dari barang</small><b id="lapLaba">Rp0</b><span class="stat-ket" id="lapLabaKet">Barang ber-harga beli</span></article>
+      </div>
+      <div class="lap-grid">
+        <article class="panel" data-bagian="panel">
+          <div class="panel-kepala"><h2>Untung per hari</h2><span class="legenda"><i class="lg lg-u"></i>untung <i class="lg lg-r"></i>rugi</span></div>
+          <div class="grafik" id="grafik" role="img" aria-label="Grafik untung per hari"></div>
+        </article>
+        <article class="panel" data-bagian="panel">
+          <div class="panel-kepala"><h2>Barang terlaris</h2><svg class="ikon-judul"><use href="#i-piala"/></svg></div>
+          <ol class="terlaris" id="terlaris"></ol>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== DATA ===== -->
+    <section class="hal" id="hal-atur" aria-labelledby="jAtur" hidden>
+      <header class="kepala"><div><p class="sapa">Simpan & pindahkan</p><h1 id="jAtur">Data</h1></div></header>
+      <div class="atur-grid">
+        <article class="panel aksi" data-bagian="panel">
+          <h2>Logo &amp; foto barang</h2><p>Foto tampil di tombol barang &amp; daftar catatan. Diperkecil otomatis (maks 400px).</p>
+          <div class="baris-tombol">
+            <label class="tombol garis" for="inLogo"><svg><use href="#i-unggah"/></svg><span>Ganti logo</span></label>
+            <input type="file" id="inLogo" accept="image/*" class="sr">
+            <select id="pilihBarangFoto" aria-label="Pilih barang" class="tombol garis"></select>
+            <label class="tombol garis" for="inFoto"><svg><use href="#i-unggah"/></svg><span>Unggah foto</span></label>
+            <input type="file" id="inFoto" accept="image/*" class="sr">
+          </div>
+        </article>
+        <article class="panel aksi" data-bagian="panel">
+          <h2>Ekspor</h2><p>Unduh catatan untuk dibuka di Excel atau Google Sheets.</p>
+          <div class="baris-tombol">
+            <button class="tombol garis" id="eksCsv"><svg><use href="#i-unduh"/></svg><span>Unduh CSV</span></button>
+            <button class="tombol garis" id="salinSheets"><svg><use href="#i-salin"/></svg><span>Salin ke Google Sheets</span></button>
+          </div>
+        </article>
+        <article class="panel aksi" data-bagian="panel">
+          <h2>Backup</h2><p>Simpan semua data jadi satu berkas JSON, pulihkan kapan saja (mis. pindah HP).</p>
+          <div class="baris-tombol">
+            <button class="tombol utama" id="backup" data-bagian="utama"><svg><use href="#i-unduh"/></svg><span>Backup JSON</span></button>
+            <label class="tombol garis" for="pulih"><svg><use href="#i-unggah"/></svg><span>Pulihkan</span></label>
+            <input type="file" id="pulih" accept="application/json,.json" class="sr">
+          </div>
+        </article>
+        <article class="panel aksi" data-bagian="panel">
+          <h2>Tombol barang</h2><p>Barang yang muncul sebagai tombol cepat saat mencatat. Pisahkan dengan koma.</p>
+          <label class="label" for="inFavMasuk">Uang masuk</label>
+          <input id="inFavMasuk">
+          <label class="label" for="inFavKeluar">Uang keluar</label>
+          <input id="inFavKeluar">
+          <div class="baris-tombol"><button class="tombol garis" id="simpanFav"><svg><use href="#i-cek"/></svg><span>Simpan tombol</span></button></div>
+        </article>
+        <article class="panel aksi bahaya" data-bagian="panel">
+          <h2>Mulai dari nol</h2><p>Hapus data contoh (atau semua data) supaya buku kas bersih untuk warungmu.</p>
+          <div class="baris-tombol"><button class="tombol bahaya-btn" id="hapusSemua"><svg><use href="#i-hapus"/></svg><span>Hapus semua data</span></button></div>
+        </article>
+      </div>
+      <p class="kredit">Dibuat oleh HD Wijaya · <a href="https://aitsumerahputih.com" target="_blank" rel="noopener">aitsumerahputih.com</a> · TikTok/IG @h4dypurnomo</p>
+    </section>
+  </main>
+
+  <nav class="bawah" data-bagian="nav" aria-label="Menu bawah">
+    <button class="nav aktif" data-hal="hari" aria-current="page"><svg><use href="#i-rumah"/></svg><span>Hari ini</span></button>
+    <button class="nav" data-hal="barang"><svg><use href="#i-kotak"/></svg><span>Barang</span></button>
+    <button class="nav" data-hal="utang"><svg><use href="#i-utang"/></svg><span>Kasbon</span></button>
+    <button class="nav" data-hal="laporan"><svg><use href="#i-grafik"/></svg><span>Laporan</span></button>
+    <button class="nav" data-hal="atur"><svg><use href="#i-atur"/></svg><span>Data</span></button>
+  </nav>
+</div>
+<div class="selubung" id="selubung" hidden></div>
+
+<dialog id="dlg" data-bagian="panel">
+  <form method="dialog" id="dlgForm">
+    <h2 id="dlgJudul">Judul</h2>
+    <div id="dlgIsi"></div>
+    <div class="baris-tombol kanan">
+      <button class="tombol garis" value="batal" formnovalidate>Batal</button>
+      <button class="tombol utama" value="ok" id="dlgOk">Simpan</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlgScan" class="dlg-scan" aria-labelledby="scanJudul">
+  <h2 id="scanJudul">Scan barcode</h2>
+  <div class="bingkai-kamera"><video id="scanVideo" playsinline muted width="640" height="480"></video><i class="garis-bidik" aria-hidden="true"></i></div>
+  <p class="scan-status" id="scanStatus" role="status">Menyalakan kamera…</p>
+  <form id="scanManual" class="scan-manual">
+    <label class="label" for="scanKode">Atau ketik kode barcode</label>
+    <div class="baris-barang"><input id="scanKode" inputmode="numeric" autocomplete="off" maxlength="40"><button class="tombol utama" type="submit">Pakai</button></div>
+  </form>
+  <div class="baris-tombol kanan"><button class="tombol garis" type="button" id="scanTutup">Tutup</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="gudang.js"></script>
+<script src="pindai.js"></script>
+<script src="app.js"></script>
+  <p class="kredit-HDWijaya" style="margin:24px auto 112px;padding:0 16px;text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.7">Template oleh <a href="https://aitsumerahputih.com" target="_blank" rel="noopener" style="color:inherit">@h4dypurnomo</a></p>
+</body>
+</html>

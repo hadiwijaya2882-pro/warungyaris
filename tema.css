@@ -1,0 +1,13 @@
+/* kredit-HDWijaya: Template oleh HDWijaya (@h4dypurnomo) — https://aitsumerahputih.com. Lisensi Nonkomersial HDWijaya Studio: wajib kredit, dilarang dijual (lihat LICENSE). */
+/* TEMA — diubah otomatis oleh customizer tema */
+:root {
+  --tema-utama: #166534;    /* warna brand utama (tombol, tautan, sorotan) */
+  --tema-aksen: #f59e0b;    /* warna aksen kedua (badge, grafik, highlight) */
+  --tema-segar: #38bdf8;    /* warna segar: hanya untuk bidang gradasi latar di balik kaca */
+  --tema-radius: 14px;      /* sudut kartu/tombol */
+  --tema-font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --tema-latar: #f3f4ef;   /* latar halaman */
+  --tema-panel: #ffffff;   /* kartu/panel/form */
+  --tema-nav: #ffffff;     /* sidebar/header/nav bawah */
+  --tema-teks: #18201a;    /* teks utama */
+}
