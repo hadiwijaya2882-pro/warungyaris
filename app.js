@@ -32,10 +32,15 @@ var KONFIG = {
   //          catatan:[{id,t,jenis:'masuk'|'keluar',jumlah,barang, metode?:'qris'|'transfer'|'kasbon' (kosong = tunai),
   //                    items?:[{id,nama,qty,harga,beli}], pelanggan?:idUtang, pelangganNama?}],
   //          utang:[{id,nama,hp,riwayat:[{t,jenis:'utang'|'bayar',jumlah,ket,catatan?}]}],
-  //          barang:[{id,nama,kode,satuan,hargaJual,hargaBeli,stok,stokMin}], fav:{masuk:[..],keluar:[..]} }
+  //          barang:[{id,nama,kode,satuan,hargaJual,hargaBeli,stok,stokMin}], fav:{masuk:[..],keluar:[..]},
+  //          operator:[{id,nama}], shift:[{id,operator,operatorNama,perangkat,mulai,selesai?,modal,hitung?}],
+  //          pemasok:[{id,nama}], belanja:[{id,t,pemasok,pemasokNama,items:[{id,nama,qty,hargaBeli,hargaBeliLama}],total,bayar:'tunai'|'transfer'|'tempo',catatan?}],
+  //          struk:{alamat,penutup,kertas} }
+  // Catatan yang dibuat saat ada shift membawa {operator, operatorNama, shift}; catatan belanja membawa {belanja}.
   // Penyimpanan per rekaman ada di gudang.js; di sini cukup ubah D lalu panggil simpan().
   function dataKosong() {
-    return { versi: VERSI, kasAwal: {}, tutup: {}, catatan: [], utang: [], barang: [],
+    return { versi: VERSI, kasAwal: {}, tutup: {}, catatan: [], utang: [], barang: [], operator: [], shift: [], pemasok: [], belanja: [],
+      struk: { alamat: '', penutup: 'Terima kasih, sampai jumpa lagi', kertas: '58' },
       fav: { masuk: ['Mi instan', 'Kopi sachet', 'Rokok', 'Gas 3kg', 'Telur', 'Minyak goreng', 'Es teh', 'Gula'], keluar: ['Belanja stok', 'Gas LPG', 'Listrik', 'Plastik', 'Es batu'] } };
   }
   function semai(s) { return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -83,7 +88,8 @@ var KONFIG = {
     Object.keys(k).forEach(function (f) { if (D[f] === undefined) D[f] = k[f]; });
     if (!D.fav.masuk) D.fav.masuk = k.fav.masuk; if (!D.fav.keluar) D.fav.keluar = k.fav.keluar;
     if (!D.foto) D.foto = {};
-    if (!Array.isArray(D.barang)) D.barang = [];
+    ['barang', 'operator', 'shift', 'pemasok', 'belanja'].forEach(function (k) { if (!Array.isArray(D[k])) D[k] = []; });
+    if (!D.struk) D.struk = dataKosong().struk;
     D.versi = VERSI;
   }
   function muat() {
@@ -106,7 +112,7 @@ var KONFIG = {
       if (c.jenis === 'masuk') {
         if (m === 'kasbon') r.kasbon += c.jumlah;
         else { r.masuk += c.jumlah; if (m === 'tunai') r.tunai += c.jumlah; else r.nonTunai += c.jumlah; }
-      } else { r.keluar += c.jumlah; r.tunai -= c.jumlah; }
+      } else { r.keluar += c.jumlah; if (m === 'tunai') r.tunai -= c.jumlah; } // belanja via transfer tidak mengurangi laci
       labaDari(c, r);
     });
     r.untung = r.masuk - r.keluar;
@@ -123,6 +129,10 @@ var KONFIG = {
   // Efek samping sebuah catatan: stok berkurang & kasbon pelanggan bertambah. arah -1 membatalkan (hapus/urungkan).
   function efek(c, arah) {
     (c.items || []).forEach(function (it) { var b = cariBarang(it.id); if (b && typeof b.stok === 'number') b.stok = Math.round((b.stok - arah * it.qty) * 100) / 100; });
+    if (c.belanja) { // catatan pembayaran belanja: dihapus = belanja kembali jadi belum dibayar
+      var bl = D.belanja.find(function (x) { return x.id === c.belanja; });
+      if (bl) { if (arah < 0) { bl.bayarLama = bl.bayar; bl.bayar = 'tempo'; bl.catatan = null; } else { bl.bayar = bl.bayarLama || 'tunai'; bl.catatan = c.id; } }
+    }
     if (c.metode === 'kasbon' && c.pelanggan) {
       var u = D.utang.find(function (x) { return x.id === c.pelanggan; }); if (!u) return;
       if (arah > 0) u.riwayat.push({ t: c.t, jenis: 'utang', jumlah: c.jumlah, ket: c.barang, catatan: c.id });
@@ -200,6 +210,7 @@ var KONFIG = {
     $('#jHari').textContent = tglAktif === hariIni ? 'Kas hari ini' : 'Kas ' + labelTanggal(tglAktif);
     $('#labelTgl').textContent = labelTanggal(tglAktif);
     $('#hariMaju').disabled = tglAktif >= hariIni;
+    renderShiftPil();
     var r = ringkasTgl(tglAktif);
     var kartu = $('.untung'); kartu.classList.toggle('rugi', r.untung < 0);
     $('.untung-atas .label').textContent = tglAktif === hariIni ? 'Untung hari ini' : 'Untung ' + labelTanggal(tglAktif).toLowerCase();
@@ -230,9 +241,10 @@ var KONFIG = {
         return '<li style="--i:' + Math.min(i, 12) + '" data-id="' + c.id + '"' + (c.id === idBaru ? ' class="baru"' : '') + '>' +
           (fotoDari(c.barang) ? htmlFoto(c.barang, 'foto-catat') : '<span class="ikon-jenis ' + c.jenis + '"><svg><use href="#i-' + (c.jenis === 'masuk' ? 'naik' : 'turun') + '"/></svg></span>') +
           '<div><b>' + esc(c.barang || (c.jenis === 'masuk' ? 'Penjualan' : 'Pengeluaran')) + '</b><small>' + dua(t.getHours()) + '.' + dua(t.getMinutes()) + ' · ' +
-          (c.metode === 'kasbon' ? 'Kasbon ' + esc(c.pelangganNama || '') : (c.jenis === 'masuk' ? 'Uang masuk' : 'Uang keluar') + (c.metode ? ' · ' + LABEL_METODE[c.metode] : '')) + '</small></div>' +
+          (c.metode === 'kasbon' ? 'Kasbon ' + esc(c.pelangganNama || '') : (c.jenis === 'masuk' ? 'Uang masuk' : 'Uang keluar') + (c.metode ? ' · ' + LABEL_METODE[c.metode] : '')) + (c.operatorNama ? ' · ' + esc(c.operatorNama) : '') + '</small></div>' +
           (c.metode === 'kasbon' ? '<span class="nilai kasbon">' + rp(c.jumlah) + '</span>' : '<span class="nilai ' + c.jenis + '">' + (c.jenis === 'masuk' ? '+' : '−') + rp(c.jumlah) + '</span>') +
-          '<button class="hapus-btn" data-hapus="' + c.id + '" aria-label="Hapus catatan ' + esc(c.barang || '') + ' ' + rp(c.jumlah) + '"><svg><use href="#i-hapus"/></svg></button></li>';
+          '<div class="aksi-baris">' + (c.jenis === 'masuk' ? '<button class="hapus-btn struk-btn" data-struk="' + c.id + '" aria-label="Struk ' + esc(c.barang || 'penjualan') + ' ' + rp(c.jumlah) + '"><svg aria-hidden="true"><use href="#i-struk"/></svg></button>' : '') +
+          '<button class="hapus-btn" data-hapus="' + c.id + '" aria-label="Hapus catatan ' + esc(c.barang || '') + ' ' + rp(c.jumlah) + '"><svg><use href="#i-hapus"/></svg></button></div></li>';
       }).join('');
     }
     idBaru = null;
@@ -241,6 +253,7 @@ var KONFIG = {
   $('#hariMaju').onclick = function () { var n = kunciTgl(tambahHari(dariKunci(tglAktif), 1)); if (n <= kunciTgl(new Date())) { tglAktif = n; renderHari(); } };
   $$('[data-saring]').forEach(function (b) { b.onclick = function () { saring = b.dataset.saring; $$('[data-saring]').forEach(function (x) { x.setAttribute('aria-selected', x === b); }); renderHari(); }; });
   $('#daftarCatat').addEventListener('click', function (e) {
+    var sb = e.target.closest('[data-struk]'); if (sb) { var cs = D.catatan.find(function (c) { return c.id === sb.dataset.struk; }); if (cs) bukaStruk(cs); return; }
     var b = e.target.closest('[data-hapus]'); if (!b) return;
     var id = b.dataset.hapus, idx = D.catatan.findIndex(function (c) { return c.id === id; }); if (idx < 0) return;
     var lama = D.catatan[idx], li = b.closest('li');
@@ -375,6 +388,7 @@ var KONFIG = {
     if (met !== 'tunai') c.metode = met;
     if (items.length) c.items = items;
     if (pel) { c.pelanggan = pel.id; c.pelangganNama = pel.nama; }
+    tandaiShift(c);
     D.catatan.push(c); efek(c, 1); idBaru = c.id;
     if (manual && !cariNamaBarang(manual) && D.fav[jenis].indexOf(manual) < 0 && D.fav[jenis].length < 14) D.fav[jenis].push(manual);
     var tipis = items.map(function (i) { return cariBarang(i.id); }).filter(function (b) { return b && statusStok(b); });
@@ -410,8 +424,8 @@ var KONFIG = {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupLembar(); });
 
   // ---------- Dialog ----------
-  function dialog(judul, isiHtml, okLabel, onOk) {
-    var dlg = $('#dlg'); $('#dlgJudul').textContent = judul; $('#dlgIsi').innerHTML = isiHtml; $('#dlgOk').textContent = okLabel || 'Simpan';
+  function dialog(judul, isiHtml, okLabel, onOk, batalLabel) {
+    var dlg = $('#dlg'); $('#dlgJudul').textContent = judul; $('#dlgIsi').innerHTML = isiHtml; $('#dlgOk').textContent = okLabel || 'Simpan'; $('#dlgBatal').textContent = batalLabel || 'Batal';
     dlg.onclose = function () { if (dlg.returnValue === 'ok') onOk(dlg); };
     dlg.returnValue = ''; dlg.showModal();
     var f = $('input', dlg); if (f) { f.focus(); if (f.select) f.select(); } // langsung, tanpa jeda: jeda bisa merebut fokus dari kolom yang sedang diisi
@@ -431,6 +445,7 @@ var KONFIG = {
     $('#jmlBarang').textContent = semua.length;
     hitungKe($('#nilaiStok'), semua.reduce(function (s, b) { return s + Math.max(0, b.stok || 0) * (b.hargaBeli || 0); }, 0));
     $('#perluBelanja').textContent = perlu ? perlu + ' barang' : 'Tidak ada';
+    renderBelanja();
     var q = $('#cariBarang').value.trim().toLowerCase();
     var daftar = semua.filter(function (b) {
       if (saringStok !== 'semua' && statusStok(b) !== saringStok) return false;
@@ -457,6 +472,7 @@ var KONFIG = {
     dialog(baru ? 'Barang baru' : 'Ubah barang',
       '<label class="label" for="bNama">Nama barang</label><input id="bNama" required maxlength="60" autocomplete="off" value="' + esc(x.nama || '') + '">' +
       '<label class="label" for="bKode">Barcode</label><div class="baris-barang"><input id="bKode" data-terima-scan inputmode="numeric" maxlength="40" autocomplete="off" placeholder="Scan atau ketik, boleh kosong" value="' + esc(x.kode || '') + '"><button type="button" class="tombol garis ikon-saja" id="bScan" aria-label="Scan barcode dengan kamera"><svg aria-hidden="true"><use href="#i-barcode"/></svg></button></div>' +
+      '<button type="button" class="tautan-btn" id="bKodeToko">Barang curah tanpa barcode? Buat kode toko</button>' +
       '<div class="dua-kolom"><div><label class="label" for="bJual">Harga jual (Rp)</label><input id="bJual" inputmode="numeric" required value="' + (x.hargaJual ? x.hargaJual.toLocaleString('id-ID') : '') + '"></div>' +
       '<div><label class="label" for="bBeli">Harga beli (Rp)</label><input id="bBeli" inputmode="numeric" placeholder="Untuk hitung laba" value="' + (x.hargaBeli ? x.hargaBeli.toLocaleString('id-ID') : '') + '"></div></div>' +
       '<div class="tiga-kolom"><div><label class="label" for="bStok">Stok</label><input id="bStok" inputmode="decimal" placeholder="Kosong = tidak dihitung" value="' + (typeof x.stok === 'number' ? angkaStok(x.stok) : '') + '"></div>' +
@@ -481,6 +497,7 @@ var KONFIG = {
       });
     pasangFormatRp($('#bJual')); pasangFormatRp($('#bBeli'));
     $('#bScan').onclick = function () { bukaScan(function (k) { $('#bKode').value = k; $('#bKode').focus(); }); };
+    $('#bKodeToko').onclick = function () { var k = Kode.kodeToko(function (x) { return !!cariKode(x); }); if (k) { $('#bKode').value = k; toast('Kode toko ' + k + ' dibuat. Cetak labelnya dari tombol Cetak label.'); } };
     if (x.nama && !$('#bKode').value) $('#bKode').focus();
     else if (x.kode && !x.nama) $('#bNama').focus();
     var hps = $('#bHapus');
@@ -547,11 +564,304 @@ var KONFIG = {
       var s = sebelumScan; sebelumScan = null;
       if (target && target.hasAttribute && target.hasAttribute('data-terima-scan')) { target.value = kode; return; } // mis. kolom barcode di form barang
       if (s) { nominal = s.nominal; renderNominal(); if (s.el) s.el.value = s.nilai; }
-      if ($('#dlg').open) return; // dialog lain sedang terbuka: abaikan
       if ($('#dlgScan').open) { Pindai.berhenti(); selesaiScan(kode); return; }
+      if ($('#dlg').open && belanjaAktif) { belanjaAktif(kode); return; } // dialog belanja: barang masuk daftar belanja
+      if ($('#dlg').open) return; // dialog lain sedang terbuka: abaikan
       hasilScan(kode);
     }
   });
+
+  // ---------- SHIFT OPERATOR ----------
+  // Shift milik perangkat ini yang belum ditutup. Transaksi selama shift ditandai nama operatornya.
+  function jamDari(iso) { var d = new Date(iso); return dua(d.getHours()) + '.' + dua(d.getMinutes()); }
+  function shiftAktif() { return D.shift.find(function (s) { return !s.selesai && s.perangkat === Gudang.perangkat; }); }
+  function tandaiShift(c) { var s = shiftAktif(); if (s) { c.shift = s.id; c.operator = s.operator; c.operatorNama = s.operatorNama; } }
+  function renderShiftPil() {
+    var s = shiftAktif(), b = $('#shiftPil');
+    b.classList.toggle('aktif', !!s);
+    $('#shiftLabel').innerHTML = s ? esc(s.operatorNama) + '<span class="shift-jam"> · sejak ' + jamDari(s.mulai) + '</span>' : 'Mulai shift';
+    b.setAttribute('aria-label', s ? 'Shift ' + s.operatorNama + ' sejak ' + jamDari(s.mulai) + '. Tutup shift' : 'Mulai shift');
+  }
+  function ringkasShift(s) {
+    var r = { n: 0, masuk: 0, keluar: 0, tunai: 0, nonTunai: 0, kasbon: 0 };
+    D.catatan.forEach(function (c) {
+      if (c.shift !== s.id) return; r.n++; var m = c.metode || 'tunai';
+      if (c.jenis === 'masuk') { if (m === 'kasbon') r.kasbon += c.jumlah; else { r.masuk += c.jumlah; if (m === 'tunai') r.tunai += c.jumlah; else r.nonTunai += c.jumlah; } }
+      else { r.keluar += c.jumlah; if (m === 'tunai') r.tunai -= c.jumlah; }
+    });
+    r.harus = (s.modal || 0) + r.tunai; return r;
+  }
+  function bukaShift(draf) {
+    var hariIni = kunciTgl(new Date()), ops = D.operator.slice().sort(function (a, b) { return a.nama.localeCompare(b.nama, 'id'); });
+    var adaHariIni = D.kasAwal[hariIni] != null || catatanTgl(hariIni).length;
+    var saran = draf ? draf.modal : adaHariIni ? (D.kasAwal[hariIni] || 0) + ringkasTgl(hariIni).tunai : null;
+    dialog('Mulai shift',
+      (ops.length ? '<fieldset class="pilih-opsi"><legend class="label">Siapa yang jaga?</legend>' + ops.map(function (o) {
+        return '<label class="opsi"><input type="radio" name="op" value="' + esc(o.id) + '"' + (draf && draf.op === o.id ? ' checked' : '') + '><span>' + esc(o.nama) + '</span></label>';
+      }).join('') + '</fieldset>' : '') +
+      '<label class="label" for="opBaru">' + (ops.length ? 'Atau tulis nama baru' : 'Nama yang jaga') + '</label><input id="opBaru" maxlength="30" autocomplete="off" value="' + esc(draf ? draf.baru : '') + '">' +
+      '<label class="label" for="opModal">Uang di laci saat mulai (Rp)</label><input id="opModal" inputmode="numeric" value="' + (saran ? saran.toLocaleString('id-ID') : '') + '">' +
+      (adaHariIni && !draf ? '<p class="ket-kecil">Terisi dari kas laci seharusnya saat ini. Ubah kalau hasil hitung berbeda.</p>' : ''),
+      'Mulai shift', function () {
+        var pilih = $('input[name="op"]:checked'), baru = $('#opBaru').value.trim(), modal = angkaDari($('#opModal').value);
+        var op = baru ? D.operator.find(function (o) { return o.nama.toLowerCase() === baru.toLowerCase(); }) : pilih && D.operator.find(function (o) { return o.id === pilih.value; });
+        if (!op && !baru) { toast('Pilih atau tulis nama yang jaga'); setTimeout(function () { bukaShift({ op: '', baru: '', modal: modal }); }, 0); return; }
+        if (!op) { op = { id: uid(), nama: baru.slice(0, 30) }; D.operator.push(op); }
+        var s = { id: uid(), operator: op.id, operatorNama: op.nama, perangkat: Gudang.perangkat, mulai: new Date().toISOString(), modal: modal };
+        D.shift.push(s);
+        if (D.kasAwal[hariIni] == null) D.kasAwal[hariIni] = modal; // shift pertama hari ini sekaligus mengisi kas awal
+        simpan(); renderHari(); toast('Shift ' + op.nama + ' dimulai');
+      });
+    pasangFormatRp($('#opModal'));
+  }
+  function tutupShift() {
+    var s = shiftAktif(); if (!s) return;
+    var r = ringkasShift(s);
+    dialog('Tutup shift · ' + s.operatorNama,
+      '<dl class="rincian-shift"><div><dt>Mulai</dt><dd>' + jamDari(s.mulai) + '</dd></div><div><dt>Transaksi</dt><dd>' + r.n + '</dd></div>' +
+      '<div><dt>Uang di laci saat mulai</dt><dd>' + rp(s.modal || 0) + '</dd></div><div><dt>Tunai masuk dikurangi keluar</dt><dd>' + rp(r.tunai) + '</dd></div>' +
+      (r.nonTunai ? '<div><dt>QRIS/transfer (tidak di laci)</dt><dd>' + rp(r.nonTunai) + '</dd></div>' : '') +
+      (r.kasbon ? '<div><dt>Kasbon (belum dibayar)</dt><dd>' + rp(r.kasbon) + '</dd></div>' : '') +
+      '<div class="total"><dt>Seharusnya di laci</dt><dd>' + rp(r.harus) + '</dd></div></dl>' +
+      '<label class="label" for="opHitung">Hasil hitung uang di laci (Rp)</label><input id="opHitung" inputmode="numeric" required>',
+      'Tutup shift', function () {
+        var h = angkaDari($('#opHitung').value), sel = h - r.harus;
+        s.selesai = new Date().toISOString(); s.hitung = h; s.harus = r.harus; s.ringkas = { n: r.n, tunai: r.tunai, nonTunai: r.nonTunai, kasbon: r.kasbon };
+        simpan(); renderHari();
+        toast('Shift ' + s.operatorNama + ' ditutup. ' + (sel === 0 ? 'Laci pas.' : sel < 0 ? 'Laci kurang ' + rp(-sel) + '.' : 'Laci lebih ' + rp(sel) + '.'), { label: 'Shift baru', fn: function () { bukaShift(); } });
+      });
+    pasangFormatRp($('#opHitung'));
+  }
+  $('#shiftPil').onclick = function () { if (shiftAktif()) tutupShift(); else bukaShift(); };
+  function renderDaftarShift(set) {
+    var ul = $('#daftarShift');
+    var list = D.shift.filter(function (s) { return set[kunciTgl(new Date(s.mulai))]; }).sort(function (a, b) { return b.mulai < a.mulai ? -1 : 1; });
+    if (!list.length) { ul.innerHTML = '<li class="kosong"><b>Belum ada shift di periode ini</b>Mulai shift dari tombol nama di halaman Hari ini. Setiap transaksi lalu tercatat atas nama yang jaga.</li>'; return; }
+    ul.innerHTML = list.slice(0, 30).map(function (s) {
+      var r = s.ringkas || ringkasShift(s), status, kelas;
+      if (!s.selesai) { status = 'Masih berjalan'; kelas = 'jalan'; }
+      else { var sel = s.hitung - s.harus; status = sel === 0 ? 'Laci pas' : sel < 0 ? 'Kurang ' + rp(-sel) : 'Lebih ' + rp(sel); kelas = sel === 0 ? 'pas' : sel < 0 ? 'kurang' : 'lebih'; }
+      return '<li><div><b>' + esc(s.operatorNama) + '</b><small>' + labelTanggal(kunciTgl(new Date(s.mulai))) + ' · ' + jamDari(s.mulai) + (s.selesai ? ' sampai ' + jamDari(s.selesai) : '') + '</small></div>' +
+        '<div class="s-angka"><b>' + r.n + ' transaksi</b><small>Tunai bersih ' + rp(r.tunai) + '</small></div><span class="s-status ' + kelas + '">' + status + '</span></li>';
+    }).join('');
+  }
+  function renderOperator() {
+    var ul = $('#daftarOperator'), aktif = shiftAktif();
+    if (!D.operator.length) { ul.innerHTML = '<li class="kosong">Belum ada operator. Tambahkan saat mulai shift.</li>'; return; }
+    ul.innerHTML = D.operator.map(function (o) {
+      return '<li><span>' + esc(o.nama) + (aktif && aktif.operator === o.id ? ' <small>(sedang jaga)</small>' : '') + '</span><button class="tombol kecil garis" data-hapus-op="' + esc(o.id) + '" aria-label="Hapus operator ' + esc(o.nama) + '"><svg aria-hidden="true"><use href="#i-hapus"/></svg>Hapus</button></li>';
+    }).join('');
+  }
+  $('#daftarOperator').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-hapus-op]'); if (!b) return;
+    var o = D.operator.find(function (x) { return x.id === b.dataset.hapusOp; }); if (!o) return;
+    var a = shiftAktif(); if (a && a.operator === o.id) { toast('Tutup shift ' + o.nama + ' dulu'); return; }
+    dialog('Hapus operator ' + o.nama + '?', '<p>Nama ini tidak muncul lagi saat mulai shift. Riwayat shift dan transaksinya tetap ada.</p>', 'Hapus', function () {
+      D.operator = D.operator.filter(function (x) { return x !== o; }); simpan(); renderOperator(); toast(o.nama + ' dihapus dari daftar operator');
+    });
+  });
+
+  // ---------- CETAK (struk & label) ----------
+  // Isi #cetak lalu panggil dialog cetak browser. CSS @media print hanya menampilkan #cetak.
+  function cetak(html, ukuran) {
+    var c = $('#cetak'); c.innerHTML = html; c.className = 'cetak cetak-' + ukuran;
+    var g = $('#gayaCetak'); if (!g) { g = document.createElement('style'); g.id = 'gayaCetak'; document.head.appendChild(g); }
+    g.textContent = ukuran === 'a4' ? '@page { size: A4; margin: 8mm; }' : '@page { margin: 0; }';
+    setTimeout(function () { window.print(); }, 60);
+  }
+  window.addEventListener('afterprint', function () { $('#cetak').innerHTML = ''; });
+
+  // ---------- STRUK ----------
+  function bungkus(t, n) {
+    var baris = [], kini = '';
+    String(t).split(/\s+/).forEach(function (k) {
+      while (k.length > n) { if (kini) { baris.push(kini); kini = ''; } baris.push(k.slice(0, n)); k = k.slice(n); }
+      if (!k) return;
+      if (!kini) kini = k; else if ((kini + ' ' + k).length <= n) kini += ' ' + k; else { baris.push(kini); kini = k; }
+    });
+    if (kini) baris.push(kini); return baris.length ? baris : [''];
+  }
+  function tengah(t, n) { return bungkus(t, n).map(function (l) { return ' '.repeat(Math.floor((n - l.length) / 2)) + l; }).join('\n'); }
+  function kiriKanan(a, b, n) { a = String(a); b = String(b); var sp = n - a.length - b.length; return sp >= 1 ? a + ' '.repeat(sp) + b : bungkus(a, n).join('\n') + '\n' + ' '.repeat(Math.max(0, n - b.length)) + b; }
+  function angkaRp(x) { return Math.round(x).toLocaleString('id-ID'); }
+  // Struk teks monospace: printer thermal mencetak huruf berlebar sama, jadi kolom harga rata kanan dengan spasi.
+  function teksStruk(c) {
+    var n = D.struk.kertas === '80' ? 48 : 32, garis = '-'.repeat(n), d = new Date(c.t), L = [];
+    L.push(tengah(NAMA_TEMA.toUpperCase(), n)); if (D.struk.alamat) L.push(tengah(D.struk.alamat, n)); L.push(garis);
+    L.push(kiriKanan(dua(d.getDate()) + '/' + dua(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + dua(d.getHours()) + '.' + dua(d.getMinutes()), c.operatorNama ? 'Kasir: ' + c.operatorNama : '', n));
+    L.push('No. ' + String(c.id).slice(-6).toUpperCase()); L.push(garis);
+    if (c.items && c.items.length) {
+      var jml = 0;
+      c.items.forEach(function (it) { jml += it.harga * it.qty; L.push(bungkus(it.nama, n).join('\n')); L.push(kiriKanan('  ' + angkaStok(it.qty) + ' x ' + angkaRp(it.harga), angkaRp(it.harga * it.qty), n)); });
+      if (c.jumlah - jml > 0) L.push(kiriKanan('Lain-lain', angkaRp(c.jumlah - jml), n));
+    } else L.push(kiriKanan(c.barang || 'Penjualan', angkaRp(c.jumlah), n));
+    L.push(garis); L.push(kiriKanan('TOTAL', 'Rp' + angkaRp(c.jumlah), n));
+    L.push(kiriKanan('Bayar', LABEL_METODE[c.metode || 'tunai'] + (c.pelangganNama ? ' ' + c.pelangganNama : ''), n));
+    if (c.metode === 'kasbon') L.push(tengah('Dicatat sebagai kasbon', n));
+    L.push(garis); if (D.struk.penutup) L.push(tengah(D.struk.penutup, n));
+    return L.join('\n');
+  }
+  function nomorWa(hp) { var d = String(hp || '').replace(/\D/g, ''); if (/^0/.test(d)) d = '62' + d.slice(1); return d.length >= 9 ? d : ''; }
+  function bukaStruk(c) {
+    var teks = teksStruk(c), u = c.pelanggan && D.utang.find(function (x) { return x.id === c.pelanggan; });
+    var wa = 'https://wa.me/' + nomorWa(u && u.hp) + '?text=' + encodeURIComponent('```\n' + teks + '\n```');
+    dialog('Struk', '<pre class="struk" tabindex="0" aria-label="Isi struk">' + esc(teks) + '</pre>' +
+      '<div class="baris-tombol"><a class="tombol garis" href="' + wa + '" target="_blank" rel="noopener" id="strukWa"><svg aria-hidden="true"><use href="#i-kirim"/></svg><span>Kirim lewat WhatsApp</span></a></div>' +
+      '<p class="ket-kecil">Cetak memakai printer yang terpasang di perangkat (mis. printer thermal Bluetooth lewat aplikasi seperti RawBT di Android).</p>',
+      'Cetak struk', function () { cetak('<pre class="struk struk-' + (D.struk.kertas || '58') + '">' + esc(teks) + '</pre>', D.struk.kertas || '58'); }, 'Tutup');
+  }
+  $('#simpanStruk').onclick = function () {
+    D.struk = { alamat: $('#inStrukAlamat').value.trim().slice(0, 80), penutup: $('#inStrukPenutup').value.trim().slice(0, 60), kertas: $('#inStrukKertas').value === '80' ? '80' : '58' };
+    simpan(); toast('Pengaturan struk disimpan');
+  };
+
+  // ---------- BELANJA DARI PEMASOK ----------
+  var belanjaAktif = null; // diisi saat dialog belanja terbuka: menerima hasil scan
+  $('#dlg').addEventListener('close', function () { belanjaAktif = null; });
+  function efekBelanja(bl, arah) {
+    bl.items.forEach(function (it) {
+      var b = cariBarang(it.id); if (!b) return;
+      b.stok = Math.round(((typeof b.stok === 'number' ? b.stok : 0) + arah * it.qty) * 100) / 100;
+      if (it.hargaBeli > 0) b.hargaBeli = arah > 0 ? it.hargaBeli : (it.hargaBeliLama || b.hargaBeli);
+    });
+  }
+  function catatBayarBelanja(bl, cara) {
+    var c = { id: uid(), t: new Date().toISOString(), jenis: 'keluar', jumlah: bl.total, barang: ('Belanja ke ' + bl.pemasokNama).slice(0, 160), belanja: bl.id };
+    if (cara === 'transfer') c.metode = 'transfer';
+    tandaiShift(c); D.catatan.push(c); bl.bayar = cara; bl.catatan = c.id; return c;
+  }
+  function formBelanja(draf) {
+    var baris = draf ? draf.baris : [], bayar = draf ? draf.bayar : 'tunai';
+    dialog('Belanja stok',
+      '<label class="label" for="blPemasok">Pemasok / sales</label><input id="blPemasok" list="dlPemasok" maxlength="40" required autocomplete="off" placeholder="mis. Grosir Makmur" value="' + esc(draf ? draf.pemasok : '') + '">' +
+      '<datalist id="dlPemasok">' + D.pemasok.map(function (p) { return '<option value="' + esc(p.nama) + '">'; }).join('') + '</datalist>' +
+      '<label class="label" for="blCari">Tambah barang (ketik nama lalu Enter, atau scan)</label><div class="baris-barang"><input id="blCari" list="dlBarangBl" autocomplete="off" maxlength="60">' +
+      '<button type="button" class="tombol garis ikon-saja" id="blScan" aria-label="Scan barcode dengan kamera"><svg aria-hidden="true"><use href="#i-barcode"/></svg></button></div>' +
+      '<datalist id="dlBarangBl">' + D.barang.map(function (b) { return '<option value="' + esc(b.nama) + '">'; }).join('') + '</datalist>' +
+      '<ul class="belanja-baris" id="blBaris"></ul><p class="bl-total">Total belanja <b id="blTotal">Rp0</b></p>' +
+      '<fieldset class="pilih-opsi sebaris"><legend class="label">Dibayar</legend>' +
+      [['tunai', 'Tunai dari laci'], ['transfer', 'Transfer'], ['tempo', 'Belum dibayar']].map(function (o) { return '<label class="opsi"><input type="radio" name="blBayar" value="' + o[0] + '"' + (bayar === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</fieldset>',
+      'Simpan belanja', function () {
+        var nama = $('#blPemasok').value.trim().slice(0, 40), cara = ($('input[name="blBayar"]:checked') || {}).value || 'tunai';
+        baris = baris.filter(function (x) { return x.qty > 0; });
+        if (!baris.length) { toast('Tambahkan minimal satu barang'); setTimeout(function () { formBelanja({ pemasok: nama, baris: baris, bayar: cara }); }, 0); return; }
+        var p = D.pemasok.find(function (x) { return x.nama.toLowerCase() === nama.toLowerCase(); });
+        if (!p) { p = { id: uid(), nama: nama }; D.pemasok.push(p); }
+        var bl = { id: uid(), t: new Date().toISOString(), pemasok: p.id, pemasokNama: p.nama, bayar: 'tempo',
+          items: baris.map(function (x) { var b = cariBarang(x.id); return { id: x.id, nama: b ? b.nama : '', qty: x.qty, hargaBeli: x.harga, hargaBeliLama: b ? b.hargaBeli : 0 }; }) };
+        bl.total = bl.items.reduce(function (s, it) { return s + it.qty * it.hargaBeli; }, 0);
+        efekBelanja(bl, 1); D.belanja.push(bl);
+        if (cara !== 'tempo' && bl.total > 0) catatBayarBelanja(bl, cara);
+        simpan(); renderBarang();
+        toast('Belanja ke ' + p.nama + ' ' + rp(bl.total) + ' dicatat. Stok ' + bl.items.length + ' barang bertambah', { label: 'Urungkan', fn: function () { hapusBelanja(bl); } });
+      });
+    var ul = $('#blBaris');
+    function render(fokusId) {
+      if (!baris.length) ul.innerHTML = '<li class="kosong">Belum ada barang. Ketik nama atau scan barcode di atas.</li>';
+      else ul.innerHTML = baris.map(function (x, i) {
+        var b = cariBarang(x.id); if (!b) return '';
+        return '<li data-i="' + i + '"><div class="bl-nama"><b>' + esc(b.nama) + '</b><small>Stok sekarang ' + (typeof b.stok === 'number' ? angkaStok(b.stok) : '0') + ' ' + esc(b.satuan || 'pcs') + '</small></div>' +
+          '<div class="bl-isi"><label class="label-kecil" for="blQ' + i + '">Jumlah</label><input id="blQ' + i + '" class="bl-qty" inputmode="decimal" value="' + angkaStok(x.qty) + '"></div>' +
+          '<div class="bl-isi"><label class="label-kecil" for="blH' + i + '">Harga beli / ' + esc(b.satuan || 'pcs') + '</label><input id="blH' + i + '" class="bl-harga" inputmode="numeric" value="' + (x.harga ? x.harga.toLocaleString('id-ID') : '') + '"></div>' +
+          '<button type="button" class="ikon-btn" data-hapus-bl aria-label="Hapus ' + esc(b.nama) + ' dari belanja"><svg aria-hidden="true"><use href="#i-hapus"/></svg></button></li>';
+      }).join('');
+      total();
+      if (fokusId != null) { var q = $('#blQ' + fokusId); if (q) { q.focus(); q.select(); } }
+    }
+    function total() { $('#blTotal').textContent = rp(baris.reduce(function (s, x) { return s + x.qty * x.harga; }, 0)); }
+    function tambah(b) {
+      var i = baris.findIndex(function (x) { return x.id === b.id; });
+      if (i >= 0) baris[i].qty++; else { baris.push({ id: b.id, qty: 1, harga: b.hargaBeli || 0 }); i = baris.length - 1; }
+      render(i);
+    }
+    function tambahDari(v) {
+      var b = cariNamaBarang(v) || cariKode(v);
+      if (b) { tambah(b); $('#blCari').value = ''; }
+      else toast((v ? '“' + v + '” belum terdaftar. ' : '') + 'Daftarkan dulu lewat Tambah barang.');
+    }
+    $('#blCari').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tambahDari($('#blCari').value.trim()); } });
+    $('#blCari').addEventListener('change', function () { var b = cariNamaBarang($('#blCari').value); if (b) { tambah(b); $('#blCari').value = ''; } }); // pilih dari daftar saran
+    $('#blScan').onclick = function () { bukaScan(function (k) { tambahDari(k); }); };
+    ul.addEventListener('input', function (e) {
+      var li = e.target.closest('li'); if (!li) return; var x = baris[+li.dataset.i];
+      if (e.target.classList.contains('bl-qty')) x.qty = angkaDesimal(e.target.value) || 0;
+      if (e.target.classList.contains('bl-harga')) { x.harga = angkaDari(e.target.value); e.target.value = x.harga ? x.harga.toLocaleString('id-ID') : ''; }
+      total();
+    });
+    ul.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-hapus-bl]'); if (!t) return;
+      baris.splice(+t.closest('li').dataset.i, 1); render(); $('#blCari').focus();
+    });
+    belanjaAktif = tambahDari;
+    render();
+    if (draf && draf.pemasok) $('#blCari').focus();
+  }
+  function hapusBelanja(bl) {
+    efekBelanja(bl, -1);
+    if (bl.catatan) D.catatan = D.catatan.filter(function (c) { return c.id !== bl.catatan; });
+    D.belanja = D.belanja.filter(function (x) { return x !== bl; });
+    simpan(); if (halAktif === 'barang') renderBarang(); else if (halAktif === 'hari') renderHari();
+  }
+  function renderBelanja() {
+    var ul = $('#daftarBelanja'), list = D.belanja.slice().sort(function (a, b) { return b.t < a.t ? -1 : 1; });
+    var tempo = list.filter(function (b) { return b.bayar === 'tempo'; });
+    var jt = $('#jmlTempo'); jt.hidden = !tempo.length; jt.textContent = tempo.length + ' belum dibayar';
+    if (!list.length) { ul.innerHTML = '<li class="kosong"><svg aria-hidden="true"><use href="#i-truk"/></svg><b>Belum ada belanja</b>Tekan “Belanja stok” saat barang datang dari sales atau grosir. Stok dan harga beli ikut diperbarui.</li>'; return; }
+    ul.innerHTML = list.slice(0, 15).map(function (bl) {
+      var d = new Date(bl.t), nama = bl.items.map(function (it) { return it.nama + ' ×' + angkaStok(it.qty); }).join(', ');
+      return '<li data-id="' + esc(bl.id) + '"><div class="b-nama"><b>' + esc(bl.pemasokNama) + '</b><small>' + labelTanggal(kunciTgl(d)) + ' · ' + esc(nama) + '</small></div>' +
+        '<b class="bl-jumlah">' + rp(bl.total) + '</b><span class="status-bayar ' + (bl.bayar === 'tempo' ? 'tempo' : 'lunas') + '">' + (bl.bayar === 'tempo' ? 'Belum dibayar' : 'Lunas · ' + LABEL_METODE[bl.bayar]) + '</span>' +
+        '<div class="b-aksi">' + (bl.bayar === 'tempo' ? '<button class="tombol kecil utama" data-lunasi aria-label="Bayar belanja ke ' + esc(bl.pemasokNama) + '"><svg aria-hidden="true"><use href="#i-dompet"/></svg>Bayar</button>' : '') +
+        '<button class="ikon-btn" data-hapus-belanja aria-label="Hapus belanja ke ' + esc(bl.pemasokNama) + '"><svg aria-hidden="true"><use href="#i-hapus"/></svg></button></div></li>';
+    }).join('');
+  }
+  $('#belanjaStok').onclick = function () { if (!D.barang.length) { toast('Belum ada barang. Tambah barang dulu.'); return; } formBelanja(); };
+  $('#daftarBelanja').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    var bl = D.belanja.find(function (x) { return x.id === t.closest('li').dataset.id; }); if (!bl) return;
+    if (t.hasAttribute('data-lunasi')) {
+      dialog('Bayar belanja ke ' + bl.pemasokNama, '<p>Total ' + rp(bl.total) + '. Dicatat sebagai uang keluar hari ini.</p><fieldset class="pilih-opsi sebaris"><legend class="label">Dibayar dengan</legend>' +
+        '<label class="opsi"><input type="radio" name="lnBayar" value="tunai" checked><span>Tunai dari laci</span></label><label class="opsi"><input type="radio" name="lnBayar" value="transfer"><span>Transfer</span></label></fieldset>',
+        'Catat pembayaran', function () {
+          var cara = ($('input[name="lnBayar"]:checked') || {}).value || 'tunai';
+          catatBayarBelanja(bl, cara); simpan(); renderBarang(); toast('Belanja ke ' + bl.pemasokNama + ' lunas');
+        });
+    } else if (t.hasAttribute('data-hapus-belanja')) {
+      dialog('Hapus belanja ke ' + bl.pemasokNama + '?', '<p>Stok yang ditambahkan belanja ini dikurangi lagi' + (bl.catatan ? ', dan catatan uang keluarnya ikut dihapus' : '') + '.</p>', 'Hapus', function () {
+        hapusBelanja(bl); toast('Belanja dihapus');
+      });
+    }
+  });
+
+  // ---------- LABEL BARCODE ----------
+  $('#cetakLabel').onclick = function () {
+    if (!D.barang.length) { toast('Belum ada barang. Tambah barang dulu.'); return; }
+    var list = D.barang.slice().sort(function (a, b) { return a.nama.localeCompare(b.nama, 'id'); });
+    dialog('Cetak label barcode',
+      '<p>Centang barang dan isi jumlah labelnya. Barang tanpa barcode otomatis dibuatkan kode toko.</p>' +
+      '<ul class="pilih-label">' + list.map(function (b, i) {
+        return '<li><label class="opsi"><input type="checkbox" name="lb" value="' + esc(b.id) + '"><span>' + esc(b.nama) + '<small>' + (b.kode ? esc(b.kode) : 'Belum ada barcode') + '</small></span></label>' +
+          '<label class="sr" for="lbN' + i + '">Jumlah label ' + esc(b.nama) + '</label><input id="lbN' + i + '" class="lb-n" data-id="' + esc(b.id) + '" type="number" min="1" max="99" value="1"></li>';
+      }).join('') + '</ul>' +
+      '<fieldset class="pilih-opsi sebaris"><legend class="label">Kertas</legend><label class="opsi"><input type="radio" name="lbKertas" value="a4" checked><span>Stiker A4 (3 kolom)</span></label><label class="opsi"><input type="radio" name="lbKertas" value="58"><span>Printer thermal 58 mm</span></label></fieldset>' +
+      '<label class="opsi"><input type="checkbox" id="lbHarga" checked><span>Tampilkan harga jual</span></label>',
+      'Cetak label', function () {
+        var pilih = $$('input[name="lb"]:checked').map(function (x) { return x.value; });
+        if (!pilih.length) { toast('Centang minimal satu barang'); return; }
+        var kertas = ($('input[name="lbKertas"]:checked') || {}).value || 'a4', harga = $('#lbHarga').checked, baru = 0, isi = '';
+        pilih.forEach(function (id) {
+          var b = cariBarang(id); if (!b) return;
+          if (!b.kode) { b.kode = Kode.kodeToko(function (x) { return !!cariKode(x); }); baru++; }
+          var n = Math.min(99, Math.max(1, parseInt($('.lb-n[data-id="' + CSS.escape(id) + '"]').value, 10) || 1));
+          var satu = '<div class="lbl"><b>' + esc(b.nama) + '</b>' + (harga ? '<span>' + rp(b.hargaJual) + '</span>' : '') + Kode.svg(b.kode) + '</div>';
+          for (var i = 0; i < n; i++) isi += satu;
+        });
+        if (baru) { simpan(); renderBarang(); toast(baru + ' kode toko baru dibuat'); }
+        cetak('<div class="lembar-label lembar-' + kertas + '">' + isi + '</div>', kertas === 'a4' ? 'a4' : '58');
+      });
+    // centang otomatis saat jumlah diubah
+    $('#dlgIsi').oninput = function (e) { if (e.target.classList.contains('lb-n')) { var c = e.target.closest('li').querySelector('input[name="lb"]'); if (c) c.checked = true; } };
+  };
 
   // ---------- KASBON ----------
   function renderUtang() {
@@ -632,6 +942,7 @@ var KONFIG = {
       else if (c.barang && !/^Bayar kasbon/.test(c.barang)) tambahLaris(c.barang, 1, c.jumlah);
     });
     hitungKe($('#lapMasuk'), tM); hitungKe($('#lapKeluar'), tK); hitungKe($('#lapUntung'), tM - tK); hitungKe($('#lapRata'), aktif ? (tM - tK) / aktif : 0);
+    renderDaftarShift(set);
     hitungKe($('#lapLaba'), laba); $('#lapLabaKet').textContent = adaLaba ? 'Harga jual dikurangi harga beli' : 'Isi harga beli di halaman Barang';
     grafik(data);
     var top = Object.keys(laris).map(function (k) { return { nm: k, n: laris[k].n, rp: laris[k].rp }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6);
@@ -704,7 +1015,9 @@ var KONFIG = {
   function muat2() { simpan(); keranjang = []; renderKeranjang(); renderChip(); buka(halAktif); }
   function renderAtur() {
     var sel = $('#pilihBarangFoto'); if (sel) sel.innerHTML = D.fav.masuk.concat(D.fav.keluar).map(function (f) { return '<option>' + esc(f) + '</option>'; }).join('');
- $('#inFavMasuk').value = D.fav.masuk.join(', '); $('#inFavKeluar').value = D.fav.keluar.join(', '); }
+ $('#inFavMasuk').value = D.fav.masuk.join(', '); $('#inFavKeluar').value = D.fav.keluar.join(', ');
+    $('#inStrukAlamat').value = D.struk.alamat || ''; $('#inStrukPenutup').value = D.struk.penutup || ''; $('#inStrukKertas').value = D.struk.kertas || '58';
+    renderOperator(); }
   $('#simpanFav').onclick = function () {
     var p = function (v) { return v.split(',').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 14); };
     D.fav.masuk = p($('#inFavMasuk').value); D.fav.keluar = p($('#inFavKeluar').value); simpan(); renderChip(); toast('Tombol barang disimpan');

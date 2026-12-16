@@ -41,6 +41,12 @@
   <symbol id="i-kotak" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></symbol>
   <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-pensil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-orang" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-struk" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21zM9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-truk" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></symbol>
+  <symbol id="i-label" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01"/></symbol>
+  <symbol id="i-cetak" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-kirim" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></symbol>
   <symbol id="i-kosong" viewBox="0 0 24 24"><path d="M4 7l2-3h12l2 3M4 7v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7M4 7h16M9 11h6"/></symbol>
 </svg>
 
@@ -68,10 +74,13 @@
           <p class="sapa" id="sapa">Selamat pagi</p>
           <h1 id="jHari">Kas hari ini</h1>
         </div>
-        <div class="tgl-pil">
-          <button class="ikon-btn" id="hariMundur" aria-label="Hari sebelumnya"><svg><use href="#i-kiri"/></svg></button>
-          <span id="labelTgl">Memuat</span>
-          <button class="ikon-btn" id="hariMaju" aria-label="Hari berikutnya"><svg><use href="#i-kanan"/></svg></button>
+        <div class="kepala-kanan">
+          <button class="shift-pil" id="shiftPil" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-orang"/></svg><span id="shiftLabel">Mulai shift</span></button>
+          <div class="tgl-pil">
+            <button class="ikon-btn" id="hariMundur" aria-label="Hari sebelumnya"><svg><use href="#i-kiri"/></svg></button>
+            <span id="labelTgl">Memuat</span>
+            <button class="ikon-btn" id="hariMaju" aria-label="Hari berikutnya"><svg><use href="#i-kanan"/></svg></button>
+          </div>
         </div>
       </header>
 
@@ -181,8 +190,10 @@
     <section class="hal" id="hal-barang" aria-labelledby="jBarang" hidden>
       <header class="kepala">
         <div><p class="sapa">Stok &amp; harga</p><h1 id="jBarang">Barang</h1></div>
-        <div class="baris-tombol rapat">
+        <div class="baris-tombol rapat tombol-barang">
           <button class="tombol garis" id="scanBarang"><svg aria-hidden="true"><use href="#i-barcode"/></svg><span>Scan barang</span></button>
+          <button class="tombol garis" id="belanjaStok"><svg aria-hidden="true"><use href="#i-truk"/></svg><span>Belanja stok</span></button>
+          <button class="tombol garis" id="cetakLabel"><svg aria-hidden="true"><use href="#i-label"/></svg><span>Cetak label</span></button>
           <button class="tombol utama" id="tambahBarang" data-bagian="utama"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Tambah barang</span></button>
         </div>
       </header>
@@ -201,6 +212,10 @@
           </div>
         </div>
         <ul class="daftar-barang" id="daftarBarang"></ul>
+      </article>
+      <article class="panel panel-belanja" data-bagian="panel">
+        <div class="panel-kepala"><h2>Belanja ke pemasok <span class="hitung" id="jmlTempo" hidden></span></h2></div>
+        <ul class="daftar-belanja" id="daftarBelanja"></ul>
       </article>
     </section>
 
@@ -247,6 +262,10 @@
           <div class="panel-kepala"><h2>Barang terlaris</h2><svg class="ikon-judul"><use href="#i-piala"/></svg></div>
           <ol class="terlaris" id="terlaris"></ol>
         </article>
+        <article class="panel panel-shift" data-bagian="panel">
+          <div class="panel-kepala"><h2>Shift operator</h2><svg class="ikon-judul" aria-hidden="true"><use href="#i-orang"/></svg></div>
+          <ul class="daftar-shift" id="daftarShift"></ul>
+        </article>
       </div>
     </section>
 
@@ -287,6 +306,20 @@
           <input id="inFavKeluar">
           <div class="baris-tombol"><button class="tombol garis" id="simpanFav"><svg><use href="#i-cek"/></svg><span>Simpan tombol</span></button></div>
         </article>
+        <article class="panel aksi" data-bagian="panel">
+          <h2>Struk</h2><p>Teks di kepala dan kaki struk. Nama usaha diambil dari tema.</p>
+          <label class="label" for="inStrukAlamat">Alamat / nomor HP warung</label>
+          <input id="inStrukAlamat" maxlength="80" autocomplete="off" placeholder="mis. Jl. Melati 5, 0812xxxx">
+          <label class="label" for="inStrukPenutup">Pesan penutup</label>
+          <input id="inStrukPenutup" maxlength="60" autocomplete="off">
+          <label class="label" for="inStrukKertas">Lebar kertas printer</label>
+          <select id="inStrukKertas" class="tombol garis"><option value="58">58 mm (paling umum)</option><option value="80">80 mm</option></select>
+          <div class="baris-tombol"><button class="tombol garis" id="simpanStruk"><svg aria-hidden="true"><use href="#i-cek"/></svg><span>Simpan struk</span></button></div>
+        </article>
+        <article class="panel aksi" data-bagian="panel">
+          <h2>Operator</h2><p>Nama yang bisa dipilih saat mulai shift. Tambah nama baru dari tombol shift di halaman Hari ini.</p>
+          <ul class="daftar-operator" id="daftarOperator"></ul>
+        </article>
         <article class="panel aksi bahaya" data-bagian="panel">
           <h2>Mulai dari nol</h2><p>Hapus data contoh (atau semua data) supaya buku kas bersih untuk warungmu.</p>
           <div class="baris-tombol"><button class="tombol bahaya-btn" id="hapusSemua"><svg><use href="#i-hapus"/></svg><span>Hapus semua data</span></button></div>
@@ -311,7 +344,7 @@
     <h2 id="dlgJudul">Judul</h2>
     <div id="dlgIsi"></div>
     <div class="baris-tombol kanan">
-      <button class="tombol garis" value="batal" formnovalidate>Batal</button>
+      <button class="tombol garis" value="batal" formnovalidate id="dlgBatal">Batal</button>
       <button class="tombol utama" value="ok" id="dlgOk">Simpan</button>
     </div>
   </form>
@@ -327,8 +360,10 @@
   <div class="baris-tombol kanan"><button class="tombol garis" type="button" id="scanTutup">Tutup</button></div>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="cetak" id="cetak" aria-hidden="true"></div>
 <script src="gudang.js"></script>
 <script src="pindai.js"></script>
+<script src="kode.js"></script>
 <script src="app.js"></script>
   <p class="kredit-HDWijaya" style="margin:24px auto 112px;padding:0 16px;text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.7">Template oleh <a href="https://aitsumerahputih.com" target="_blank" rel="noopener" style="color:inherit">@h4dypurnomo</a></p>
 </body>

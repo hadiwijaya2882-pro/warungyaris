@@ -38,9 +38,15 @@ Lapisan luxury (Des 2026, nama usaha: Warung Sembako YARIS): palet tetap hijau +
 - Keranjang (panel catat): muncul hanya bila ada barang scan; baris nama + harga satuan, tombol −/+ 44px (− jadi ikon hapus saat qty 1), subtotal. Layar angka = keranjang + ketikan manual, labelnya menyebut rinciannya.
 - Metode bayar: seg 4 pilihan (Tunai, QRIS, Transfer, Kasbon) hanya untuk uang masuk; Kasbon memunculkan kolom nama pelanggan. Nilai kasbon di daftar memakai warna amber tua (bukan hijau) karena belum jadi uang.
 - Barang: daftar baris (nama+barcode, harga+laba, stok, aksi); stok menipis `--turun`, habis `--rugi`, selalu dengan teks "Menipis"/"Habis" (bukan warna saja). HP: baris jadi 2×2.
+- Tombol shift (kepala Hari ini): pil kaca berisi nama yang jaga; shift berjalan ditandai titik terisi + warna (bukan warna saja). Di HP hanya nama, jam mulai tetap ada di aria-label.
+- Baris catatan: tombol Struk (hanya uang masuk) + Hapus. Di HP ≤480px kedua tombol turun ke bawah nominal supaya nama barang punya ruang.
+- Struk: satu-satunya tempat monospace, karena printer thermal mencetak huruf selebar sama dan kolom harga harus rata. Kertas putih tetap (#fffdf7, teks #1a1a1a) di kedua mode, seperti struk sungguhan.
+- Cetak: `#cetak` hanya tampil di `@media print`; semua elemen lain, latar gradasi, butir, animasi dimatikan. Barcode (`svg.barcode`) melepas gaya ikon global (stroke) supaya batangnya tidak menebal.
+- Pilihan dalam dialog (operator, cara bayar, kertas): baris `.opsi` 44px dengan radio/checkbox asli, terpilih ditandai garis + latar hijau lembut.
 - Dialog scan: video 4:3 dengan garis bidik merah (penanda posisi, bukan hiasan), status kamera, dan kolom ketik kode sebagai jalan keluar bila kamera tidak bisa.
 
 ## Motion
+- Tahap 2 tidak menambah animasi baru.
 - Tambahan luxury: panel masuk bertahap (70ms per panel, naik 16px dari blur 8px ke tajam, 700ms) mengikuti urutan baca; kilau sekali melintas kartu Untung 0,55s setelah halaman dibuka. Tidak ada animasi berulang.
 - Durasi 250–650ms, easing `cubic-bezier(.22,1,.36,1)` (ease-out) dan `(.16,1,.3,1)`.
 - Halaman masuk naik 10px, daftar muncul bertahap 35ms, angka menghitung naik, batang grafik tumbuh dari garis nol, catatan baru disorot amber, layar angka berdenyut saat ditekan.

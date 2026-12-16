@@ -13,6 +13,10 @@ Buku kas harian super cepat untuk warung. Bukan aplikasi kasir lengkap — cukup
 - **Transaksi barcode**: scanner USB/Bluetooth langsung terbaca, atau scan pakai kamera HP; barang hasil scan masuk keranjang dan ditambahkan ke angka yang diketik manual
 - **Metode bayar**: Tunai, QRIS, Transfer, Kasbon. "Kas akhir" laci hanya menghitung tunai
 - **Laba per barang** (harga jual − harga beli) di Laporan dan ekspor
+- **Shift operator**: pilih nama yang jaga, isi uang laci saat mulai, tutup shift dengan hitung laci (ketahuan pas/kurang/lebih); setiap transaksi tercatat atas nama yang jaga; riwayat shift di Laporan
+- **Struk**: cetak ke printer (58 mm atau 80 mm) atau kirim lewat WhatsApp; alamat & pesan penutup diatur di halaman Data
+- **Belanja dari pemasok**: catat barang datang dari sales/grosir (ketik atau scan), stok & harga beli otomatis diperbarui; bayar tunai, transfer, atau belum dibayar (lunasi nanti)
+- **Label barcode**: cetak label harga + barcode (stiker A4 atau printer thermal 58 mm); barang curah tanpa barcode dibuatkan kode toko EAN-13 berawalan 2, tanpa internet
 - Database di perangkat (IndexedDB) yang sudah siap disinkron ke cloud; data lama dari versi sebelumnya dipindah otomatis
 - Ekspor CSV, salin ke Google Sheets, backup & pulihkan JSON
 - Mode gelap, rapi di HP & laptop, bisa pakai keyboard (angka, Backspace, Enter)
@@ -33,6 +37,7 @@ style.css    gaya
 app.js       logika halaman & transaksi
 gudang.js    database (IndexedDB, rekaman per koleksi, antrean sinkron, migrasi)
 pindai.js    barcode: scanner USB/Bluetooth & kamera
+kode.js      gambar barcode untuk label (EAN-13/EAN-8/Code 128) & kode toko
 tema.css     warna, radius, font (token tema)
 tema.js      nama usaha & mode terang/gelap
 ikon.svg     ikon aplikasi
