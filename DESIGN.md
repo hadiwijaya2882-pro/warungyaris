@@ -43,6 +43,8 @@ Lapisan luxury (Des 2026, nama usaha: Warung Sembako YARIS): palet tetap hijau +
 - Struk: satu-satunya tempat monospace, karena printer thermal mencetak huruf selebar sama dan kolom harga harus rata. Kertas putih tetap (#fffdf7, teks #1a1a1a) di kedua mode, seperti struk sungguhan.
 - Cetak: `#cetak` hanya tampil di `@media print`; semua elemen lain, latar gradasi, butir, animasi dimatikan. Barcode (`svg.barcode`) melepas gaya ikon global (stroke) supaya batangnya tidak menebal.
 - Pilihan dalam dialog (operator, cara bayar, kertas): baris `.opsi` 44px dengan radio/checkbox asli, terpilih ditandai garis + latar hijau lembut.
+- Sinkron cloud (halaman Data, lebar penuh di atas): kotak status berisi email + keadaan dalam kata (Tersinkron pukul …, Offline · N menunggu, Sinkron gagal: …); warna hanya penguat. Form masuk 2 tombol (Masuk, Buat akun toko). "Pengaturan server" dilipat dengan panah penanda. Status ringkas juga di kaki menu samping (desktop).
+- Teks kecil tidak memakai `opacity` untuk meredupkan: pakai warna padat hasil color-mix supaya kontras terukur (kaki menu samping, `.ket-kecil`).
 - Dialog scan: video 4:3 dengan garis bidik merah (penanda posisi, bukan hiasan), status kamera, dan kolom ketik kode sebagai jalan keluar bila kamera tidak bisa.
 
 ## Motion

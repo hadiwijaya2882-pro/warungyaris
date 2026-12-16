@@ -9,7 +9,7 @@ var KONFIG = {
 (function () {
   'use strict';
   var KUNCI = 'kasWarung.v1';
-  var VERSI = 2; // 2: tambah barang, metode bayar, item per catatan
+  var VERSI = 3; // 2: barang, metode bayar, item per catatan. 3: stok dihitung dari pergerakan (aman untuk sinkron)
   var NAMA_TEMA = (window.TEMA && window.TEMA.nama) || 'Warung Saya';
 
   // ---------- Utilitas ----------
@@ -32,7 +32,7 @@ var KONFIG = {
   //          catatan:[{id,t,jenis:'masuk'|'keluar',jumlah,barang, metode?:'qris'|'transfer'|'kasbon' (kosong = tunai),
   //                    items?:[{id,nama,qty,harga,beli}], pelanggan?:idUtang, pelangganNama?}],
   //          utang:[{id,nama,hp,riwayat:[{t,jenis:'utang'|'bayar',jumlah,ket,catatan?}]}],
-  //          barang:[{id,nama,kode,satuan,hargaJual,hargaBeli,stok,stokMin}], fav:{masuk:[..],keluar:[..]},
+  //          barang:[{id,nama,kode,satuan,hargaJual,hargaBeli,stokAwal?,stokSejak?,stokMin}] (stok = turunan, lihat hitungStok), fav:{masuk:[..],keluar:[..]},
   //          operator:[{id,nama}], shift:[{id,operator,operatorNama,perangkat,mulai,selesai?,modal,hitung?}],
   //          pemasok:[{id,nama}], belanja:[{id,t,pemasok,pemasokNama,items:[{id,nama,qty,hargaBeli,hargaBeliLama}],total,bayar:'tunai'|'transfer'|'tempo',catatan?}],
   //          struk:{alamat,penutup,kertas} }
@@ -89,6 +89,11 @@ var KONFIG = {
     if (!D.fav.masuk) D.fav.masuk = k.fav.masuk; if (!D.fav.keluar) D.fav.keluar = k.fav.keluar;
     if (!D.foto) D.foto = {};
     ['barang', 'operator', 'shift', 'pemasok', 'belanja'].forEach(function (k) { if (!Array.isArray(D[k])) D[k] = []; });
+    // Versi 3: stok lama (angka yang terus diubah) jadi titik dasar; selanjutnya stok dihitung dari pergerakan.
+    var kini = new Date().toISOString();
+    D.barang.forEach(function (b) { if (typeof b.stok === 'number' && b.stokAwal == null) { b.stokAwal = b.stok; b.stokSejak = kini; } });
+    D.utang.forEach(function (u) { (u.riwayat || []).forEach(function (x) { if (!x.id) x.id = uid(); }); });
+    hitungStok();
     if (!D.struk) D.struk = dataKosong().struk;
     D.versi = VERSI;
   }
@@ -99,7 +104,7 @@ var KONFIG = {
       else if (Gudang.mode === 'lokal') toast('Database perangkat tidak tersedia. Data disimpan cara lama, rajin backup ya.');
     });
   }
-  function simpan() { Gudang.simpan(D).catch(function (e) { console.error(e); toast('Gagal menyimpan. Memori perangkat mungkin penuh.'); }); }
+  function simpan() { D.utang.forEach(function (u) { u.riwayat.forEach(function (x) { if (!x.id) x.id = uid(); }); }); hitungStok(); Gudang.simpan(D).catch(function (e) { console.error(e); toast('Gagal menyimpan. Memori perangkat mungkin penuh.'); }); }
 
   // ---------- Hitungan ----------
   function catatanTgl(k) { return D.catatan.filter(function (c) { return kunciTgl(new Date(c.t)) === k; }); }
@@ -126,16 +131,28 @@ var KONFIG = {
   function cariNamaBarang(nm) { nm = String(nm || '').trim().toLowerCase(); return nm ? D.barang.find(function (b) { return b.nama.toLowerCase() === nm; }) : null; }
   function statusStok(b) { if (typeof b.stok !== 'number') return ''; if (b.stok <= 0) return 'habis'; if (b.stok <= (b.stokMin || 0)) return 'menipis'; return ''; }
   function angkaStok(n) { return (Math.round(n * 100) / 100).toLocaleString('id-ID'); }
-  // Efek samping sebuah catatan: stok berkurang & kasbon pelanggan bertambah. arah -1 membatalkan (hapus/urungkan).
+  // Stok TIDAK disimpan sebagai angka yang terus diubah (dua perangkat bisa saling menimpa).
+  // Stok = stokAwal (diatur pemilik pada waktu stokSejak) + belanja sesudahnya - penjualan sesudahnya.
+  // Penjualan & belanja selalu rekaman baru, jadi aman digabung dari banyak perangkat.
+  function hitungStok() {
+    var peta = {};
+    D.barang.forEach(function (b) { if (b.stokAwal == null) delete b.stok; else { b.stok = b.stokAwal; peta[b.id] = b; } });
+    D.catatan.forEach(function (c) { if (!c.items) return; var t = c.dibuat || c.t;
+      c.items.forEach(function (it) { var b = peta[it.id]; if (b && t >= b.stokSejak) b.stok -= it.qty; }); });
+    D.belanja.forEach(function (bl) { bl.items.forEach(function (it) { var b = peta[it.id]; if (b && bl.t >= b.stokSejak) b.stok += it.qty; }); });
+    Object.keys(peta).forEach(function (id) { peta[id].stok = Math.round(peta[id].stok * 100) / 100; });
+  }
+  function aturStok(b, n) { if (n == null) { delete b.stokAwal; delete b.stokSejak; delete b.stok; } else { b.stokAwal = n; b.stokSejak = new Date().toISOString(); } hitungStok(); }
+  // Efek samping sebuah catatan: kasbon pelanggan bertambah & stok dihitung ulang. arah -1 membatalkan (hapus/urungkan).
   function efek(c, arah) {
-    (c.items || []).forEach(function (it) { var b = cariBarang(it.id); if (b && typeof b.stok === 'number') b.stok = Math.round((b.stok - arah * it.qty) * 100) / 100; });
+    hitungStok();
     if (c.belanja) { // catatan pembayaran belanja: dihapus = belanja kembali jadi belum dibayar
       var bl = D.belanja.find(function (x) { return x.id === c.belanja; });
       if (bl) { if (arah < 0) { bl.bayarLama = bl.bayar; bl.bayar = 'tempo'; bl.catatan = null; } else { bl.bayar = bl.bayarLama || 'tunai'; bl.catatan = c.id; } }
     }
     if (c.metode === 'kasbon' && c.pelanggan) {
       var u = D.utang.find(function (x) { return x.id === c.pelanggan; }); if (!u) return;
-      if (arah > 0) u.riwayat.push({ t: c.t, jenis: 'utang', jumlah: c.jumlah, ket: c.barang, catatan: c.id });
+      if (arah > 0) u.riwayat.push({ id: uid(), t: c.t, jenis: 'utang', jumlah: c.jumlah, ket: c.barang, catatan: c.id });
       else u.riwayat = u.riwayat.filter(function (x) { return x.catatan !== c.id; });
     }
   }
@@ -384,12 +401,12 @@ var KONFIG = {
     var manual = inBarang.value.trim().slice(0, 40);
     var teks = items.map(function (i) { return i.nama + (i.qty !== 1 ? ' ×' + angkaStok(i.qty) : ''); }).join(', ');
     if (items.length && nominal) teks += ', ' + (manual || 'lain-lain'); else if (!items.length) teks = manual;
-    var c = { id: uid(), t: t.toISOString(), jenis: jenis, jumlah: total, barang: teks.slice(0, 160) };
+    var c = { id: uid(), t: t.toISOString(), dibuat: new Date().toISOString(), jenis: jenis, jumlah: total, barang: teks.slice(0, 160) };
     if (met !== 'tunai') c.metode = met;
     if (items.length) c.items = items;
     if (pel) { c.pelanggan = pel.id; c.pelangganNama = pel.nama; }
     tandaiShift(c);
-    D.catatan.push(c); efek(c, 1); idBaru = c.id;
+    D.catatan.push(c); efek(c, 1); hitungStok(); idBaru = c.id;
     if (manual && !cariNamaBarang(manual) && D.fav[jenis].indexOf(manual) < 0 && D.fav[jenis].length < 14) D.fav[jenis].push(manual);
     var tipis = items.map(function (i) { return cariBarang(i.id); }).filter(function (b) { return b && statusStok(b); });
     simpan(); nominal = 0; barangPilih = ''; inBarang.value = ''; keranjang = []; $('#inPelanggan').value = '';
@@ -488,7 +505,7 @@ var KONFIG = {
         if (kembar && kembar !== b) { toast('Nama ' + isi.nama + ' sudah ada di daftar barang'); setTimeout(function () { formBarang(b, isi, setelah); }, 0); return; }
         var t = b || { id: uid() };
         t.nama = isi.nama; t.kode = isi.kode; t.hargaJual = isi.hargaJual; t.hargaBeli = isi.hargaBeli; t.satuan = isi.satuan;
-        if (isi.stok == null) delete t.stok; else t.stok = isi.stok;
+        if (baru || isi.stok !== (typeof t.stok === 'number' ? t.stok : null)) aturStok(t, isi.stok); // stok diketik = titik dasar baru
         if (isi.stokMin == null) delete t.stokMin; else t.stokMin = isi.stokMin;
         if (baru) D.barang.push(t);
         simpan(); if (halAktif === 'barang') renderBarang(); renderChip(); renderKeranjang();
@@ -523,7 +540,7 @@ var KONFIG = {
         'Tambah stok', function () {
           var n = angkaDesimal($('#sJml').value); if (!n || n <= 0) { toast('Jumlah stok belum diisi'); return; }
           var hb = angkaDari($('#sBeli').value);
-          b.stok = Math.round(((typeof b.stok === 'number' ? b.stok : 0) + n) * 100) / 100; if (hb) b.hargaBeli = hb;
+          aturStok(b, Math.round(((typeof b.stok === 'number' ? b.stok : 0) + n) * 100) / 100); if (hb) b.hargaBeli = hb;
           simpan(); renderBarang(); toast('Stok ' + b.nama + ' jadi ' + angkaStok(b.stok) + ' ' + (b.satuan || 'pcs'));
         });
       pasangFormatRp($('#sBeli'));
@@ -721,9 +738,10 @@ var KONFIG = {
   function efekBelanja(bl, arah) {
     bl.items.forEach(function (it) {
       var b = cariBarang(it.id); if (!b) return;
-      b.stok = Math.round(((typeof b.stok === 'number' ? b.stok : 0) + arah * it.qty) * 100) / 100;
+      if (b.stokAwal == null) { b.stokAwal = 0; b.stokSejak = bl.t; } // barang yang belum dihitung stoknya mulai dari belanja ini
       if (it.hargaBeli > 0) b.hargaBeli = arah > 0 ? it.hargaBeli : (it.hargaBeliLama || b.hargaBeli);
     });
+    hitungStok();
   }
   function catatBayarBelanja(bl, cara) {
     var c = { id: uid(), t: new Date().toISOString(), jenis: 'keluar', jumlah: bl.total, barang: ('Belanja ke ' + bl.pemasokNama).slice(0, 160), belanja: bl.id };
@@ -863,6 +881,61 @@ var KONFIG = {
     $('#dlgIsi').oninput = function (e) { if (e.target.classList.contains('lb-n')) { var c = e.target.closest('li').querySelector('input[name="lb"]'); if (c) c.checked = true; } };
   };
 
+  // ---------- SINKRON CLOUD ----------
+  var TEKS_LOKAL = 'Data tersimpan di perangkat ini.<br>Rajin backup, ya.';
+  function renderHalaman() { // gambar ulang halaman aktif tanpa pindah halaman / gulir ke atas
+    if (halAktif === 'hari') renderHari(); else if (halAktif === 'barang') renderBarang(); else if (halAktif === 'utang') renderUtang(); else if (halAktif === 'laporan') renderLaporan(); else renderAtur();
+  }
+  function renderStatusAwan(st) {
+    var masuk = Sinkron.masuk, jam = st.terakhir ? jamDari(st.terakhir) : '', tunggu = st.menunggu ? st.menunggu + ' perubahan menunggu dikirim' : '';
+    var teks = !masuk ? (st.pesan ? st.pesan : 'Belum masuk. Data hanya ada di perangkat ini.')
+      : st.tahap === 'jalan' ? 'Menyinkronkan…'
+      : st.tahap === 'offline' ? 'Offline. ' + (tunggu || 'Semua perubahan sudah terkirim.')
+      : st.tahap === 'galat' ? 'Sinkron gagal: ' + st.pesan
+      : 'Tersinkron' + (jam ? ' pukul ' + jam : '') + (tunggu ? ' · ' + tunggu : '');
+    var el = $('#statusAwan'); el.textContent = (masuk && st.email ? st.email + ' · ' : '') + teks;
+    el.className = 'status-awan ' + (st.tahap === 'galat' || (!masuk && st.pesan) ? 'galat' : st.tahap === 'offline' ? 'offline' : masuk ? 'aktif' : '');
+    $('#formAwan').hidden = masuk; $('#awanMasuk').hidden = !masuk;
+    $('#statusSamping').innerHTML = !masuk ? TEKS_LOKAL : esc(st.tahap === 'galat' ? 'Sinkron gagal. Buka halaman Data.' : st.tahap === 'offline' ? 'Offline' + (st.menunggu ? ' · ' + st.menunggu + ' menunggu' : '') : st.tahap === 'jalan' ? 'Menyinkronkan…' : 'Tersinkron ke cloud' + (jam ? ' · ' + jam : ''));
+  }
+  function bolehTerapkan() {
+    var a = document.activeElement, tag = a && a.tagName;
+    return !$('#dlg').open && !$('#dlgScan').open && !(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && !panel.classList.contains('buka');
+  }
+  function diterapkan() {
+    return Gudang.rakitUlang().then(function (x) {
+      siapkan(x); renderChip(); renderKeranjang(); renderHalaman();
+    });
+  }
+  function mulaiSinkronSetelahMasuk() {
+    if (!D.contoh) { Sinkron.mulai(); toast('Masuk berhasil. Menyinkronkan data…'); return; }
+    dialog('Perangkat ini berisi data contoh', '<p>Catatan bawaan template masih ada di perangkat ini. Kosongkan dulu supaya data contoh tidak ikut terkirim ke akun toko? Daftar barang tetap disimpan.</p>',
+      'Kosongkan lalu sinkron', function () { var fav = D.fav, barang = D.barang; D = dataKosong(); D.fav = fav; D.barang = barang; simpan(); keranjang = []; renderKeranjang(); renderChip(); renderHalaman(); }, 'Kirim apa adanya');
+    $('#dlg').addEventListener('close', function () { Gudang.tunggu().then(function () { Sinkron.mulai(); }); toast('Menyinkronkan data…'); }, { once: true });
+  }
+  $('#formAwan').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, aksi = (e.submitter && e.submitter.value) || 'masuk', email = $('#awanEmail').value.trim(), sandi = $('#awanSandi').value;
+    if (!$('#awanEmail').checkValidity()) { toast('Tulis email akun toko dengan benar'); $('#awanEmail').focus(); return; }
+    if (sandi.length < 6) { toast('Kata sandi minimal 6 karakter'); $('#awanSandi').focus(); return; }
+    var tombol = $$('button', f); tombol.forEach(function (b) { b.disabled = true; });
+    renderStatusAwan({ tahap: 'mati', pesan: aksi === 'daftar' ? 'Membuat akun…' : 'Masuk…' }); $('#statusAwan').className = 'status-awan';
+    (aksi === 'daftar' ? Sinkron.daftarAkun(email, sandi) : Sinkron.masukAkun(email, sandi).then(function () { return { masuk: true }; }))
+      .then(function (h) {
+        $('#awanSandi').value = '';
+        if (h.konfirmasi) { renderStatusAwan({ tahap: 'mati', pesan: '' }); $('#statusAwan').textContent = 'Akun dibuat. Buka email ' + email + ', klik tautan konfirmasi dari Supabase, lalu tekan Masuk.'; $('#statusAwan').className = 'status-awan aktif'; return; }
+        renderStatusAwan(Sinkron.status); mulaiSinkronSetelahMasuk();
+      })
+      .catch(function (err) { renderStatusAwan({ tahap: 'mati', pesan: err.message }); })
+      .then(function () { tombol.forEach(function (b) { b.disabled = false; }); });
+  });
+  $('#awanSekarang').onclick = function () { Sinkron.sekarang(); };
+  $('#awanKeluar').onclick = function () {
+    dialog('Keluar dari akun toko?', '<p>Data di perangkat ini tetap ada, tapi tidak tersinkron lagi sampai masuk kembali. Perubahan yang belum terkirim akan dikirim saat masuk lagi.</p>', 'Keluar', function () { Sinkron.keluar().then(function () { toast('Keluar dari akun toko'); }); });
+  };
+  $('#awanSimpanServer').onclick = function () { Sinkron.aturServer($('#awanUrl').value, $('#awanKunci').value).then(function () { toast('Server disimpan'); }).catch(function (e) { toast(e.message); }); };
+  $('#awanBawaan').onclick = function () { Sinkron.pakaiBawaan().then(function () { var k = Sinkron.konfig; $('#awanUrl').value = k.url; $('#awanKunci').value = k.kunci; toast('Kembali ke server bawaan'); }); };
+
   // ---------- KASBON ----------
   function renderUtang() {
     var aktif = D.utang.map(function (u) { return { u: u, sisa: sisaUtang(u) }; }).sort(function (a, b) { return b.sisa - a.sisa; });
@@ -902,10 +975,10 @@ var KONFIG = {
   $('#daftarUtang').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var id = b.dataset.ambil || b.dataset.bayar || b.dataset.hapusUtang, u = D.utang.find(function (x) { return x.id === id; }); if (!u) return;
-    if (b.dataset.ambil) formUtang('Tambah utang · ' + u.nama, false, 'Tambah', function (n, ket) { u.riwayat.push({ t: new Date().toISOString(), jenis: 'utang', jumlah: n, ket: ket }); simpan(); renderUtang(); toast('Utang ditambah'); });
+    if (b.dataset.ambil) formUtang('Tambah utang · ' + u.nama, false, 'Tambah', function (n, ket) { u.riwayat.push({ id: uid(), t: new Date().toISOString(), jenis: 'utang', jumlah: n, ket: ket }); simpan(); renderUtang(); toast('Utang ditambah'); });
     else if (b.dataset.bayar) {
       formUtang('Bayar · ' + u.nama + ' (sisa ' + rp(sisaUtang(u)) + ')', false, 'Terima bayaran', function (n, ket) {
-        u.riwayat.push({ t: new Date().toISOString(), jenis: 'bayar', jumlah: n, ket: ket || 'Bayar' });
+        u.riwayat.push({ id: uid(), t: new Date().toISOString(), jenis: 'bayar', jumlah: n, ket: ket || 'Bayar' });
         D.catatan.push({ id: uid(), t: new Date().toISOString(), jenis: 'masuk', jumlah: n, barang: 'Bayar kasbon ' + u.nama });
         simpan(); renderUtang(); toast(sisaUtang(u) <= 0 ? u.nama + ' lunas!' : 'Pembayaran dicatat & masuk kas');
       }, 'Bayar');
@@ -1016,6 +1089,7 @@ var KONFIG = {
   function renderAtur() {
     var sel = $('#pilihBarangFoto'); if (sel) sel.innerHTML = D.fav.masuk.concat(D.fav.keluar).map(function (f) { return '<option>' + esc(f) + '</option>'; }).join('');
  $('#inFavMasuk').value = D.fav.masuk.join(', '); $('#inFavKeluar').value = D.fav.keluar.join(', ');
+    if (window.Sinkron && Sinkron.konfig) { var kf = Sinkron.konfig; if (document.activeElement !== $('#awanUrl')) $('#awanUrl').value = kf.url || ''; if (document.activeElement !== $('#awanKunci')) $('#awanKunci').value = kf.kunci || ''; }
     $('#inStrukAlamat').value = D.struk.alamat || ''; $('#inStrukPenutup').value = D.struk.penutup || ''; $('#inStrukKertas').value = D.struk.kertas || '58';
     renderOperator(); }
   $('#simpanFav').onclick = function () {
@@ -1137,5 +1211,6 @@ var KONFIG = {
   buka(['hari', 'barang', 'utang', 'laporan', 'atur'].indexOf(awalHal) >= 0 ? awalHal : 'hari');
   tandaiBagian(); hitungTeksBagian();
   document.documentElement.classList.remove('memuat');
+  Sinkron.siapkan({ status: renderStatusAwan, bolehTerapkan: bolehTerapkan, diterapkan: diterapkan }).then(function () { if (halAktif === 'atur') renderAtur(); });
   }
 })();

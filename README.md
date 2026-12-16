@@ -17,7 +17,8 @@ Buku kas harian super cepat untuk warung. Bukan aplikasi kasir lengkap — cukup
 - **Struk**: cetak ke printer (58 mm atau 80 mm) atau kirim lewat WhatsApp; alamat & pesan penutup diatur di halaman Data
 - **Belanja dari pemasok**: catat barang datang dari sales/grosir (ketik atau scan), stok & harga beli otomatis diperbarui; bayar tunai, transfer, atau belum dibayar (lunasi nanti)
 - **Label barcode**: cetak label harga + barcode (stiker A4 atau printer thermal 58 mm); barang curah tanpa barcode dibuatkan kode toko EAN-13 berawalan 2, tanpa internet
-- Database di perangkat (IndexedDB) yang sudah siap disinkron ke cloud; data lama dari versi sebelumnya dipindah otomatis
+- Database di perangkat (IndexedDB); data lama dari versi sebelumnya dipindah otomatis
+- **Sinkron cloud (Supabase)**: satu akun toko di banyak HP/tablet; tetap jalan tanpa internet lalu mengirim perubahan saat online. Cara pasang: `supabase/CARA-PASANG.md`
 - Ekspor CSV, salin ke Google Sheets, backup & pulihkan JSON
 - Mode gelap, rapi di HP & laptop, bisa pakai keyboard (angka, Backspace, Enter)
 
@@ -36,6 +37,8 @@ index.html   kerangka & halaman
 style.css    gaya
 app.js       logika halaman & transaksi
 gudang.js    database (IndexedDB, rekaman per koleksi, antrean sinkron, migrasi)
+sinkron.js   sinkron cloud Supabase (login akun toko, kirim & tarik perubahan)
+supabase/    schema.sql (jalankan sekali di Supabase) & CARA-PASANG.md
 pindai.js    barcode: scanner USB/Bluetooth & kamera
 kode.js      gambar barcode untuk label (EAN-13/EAN-8/Code 128) & kode toko
 tema.css     warna, radius, font (token tema)

@@ -63,7 +63,7 @@
       <button class="nav" data-hal="laporan"><svg><use href="#i-grafik"/></svg><span>Laporan</span></button>
       <button class="nav" data-hal="atur"><svg><use href="#i-atur"/></svg><span>Data</span></button>
     </nav>
-    <div class="samping-kaki">Data tersimpan di perangkat ini.<br>Rajin backup, ya.</div>
+    <div class="samping-kaki" id="statusSamping" role="status">Data tersimpan di perangkat ini.<br>Rajin backup, ya.</div>
   </aside>
 
   <main id="utama">
@@ -273,6 +273,35 @@
     <section class="hal" id="hal-atur" aria-labelledby="jAtur" hidden>
       <header class="kepala"><div><p class="sapa">Simpan & pindahkan</p><h1 id="jAtur">Data</h1></div></header>
       <div class="atur-grid">
+        <article class="panel aksi panel-awan" data-bagian="panel" aria-labelledby="jAwan">
+          <h2 id="jAwan">Sinkron cloud</h2>
+          <p class="status-awan" id="statusAwan" role="status">Belum masuk. Data hanya ada di perangkat ini.</p>
+          <form id="formAwan" class="form-awan" novalidate>
+            <label class="label" for="awanEmail">Email akun toko</label>
+            <input id="awanEmail" type="email" autocomplete="username" required maxlength="120" placeholder="email@contoh.com">
+            <label class="label" for="awanSandi">Kata sandi</label>
+            <input id="awanSandi" type="password" autocomplete="current-password" required minlength="6" maxlength="72">
+            <div class="baris-tombol">
+              <button class="tombol utama" type="submit" value="masuk" data-bagian="utama"><svg aria-hidden="true"><use href="#i-cek"/></svg><span>Masuk</span></button>
+              <button class="tombol garis" type="submit" value="daftar"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Buat akun toko</span></button>
+            </div>
+            <p class="ket-kecil">Pakai satu akun yang sama di semua HP dan tablet warung. Tanpa internet, aplikasi tetap jalan dan mengirim perubahannya nanti.</p>
+          </form>
+          <div id="awanMasuk" hidden>
+            <div class="baris-tombol">
+              <button class="tombol utama" type="button" id="awanSekarang" data-bagian="utama"><svg aria-hidden="true"><use href="#i-kirim"/></svg><span>Sinkron sekarang</span></button>
+              <button class="tombol garis" type="button" id="awanKeluar"><span>Keluar dari akun</span></button>
+            </div>
+          </div>
+          <details class="awan-server">
+            <summary>Pengaturan server</summary>
+            <label class="label" for="awanUrl">Project URL Supabase</label>
+            <input id="awanUrl" type="url" autocomplete="off" spellcheck="false">
+            <label class="label" for="awanKunci">Publishable key</label>
+            <input id="awanKunci" autocomplete="off" spellcheck="false">
+            <div class="baris-tombol"><button class="tombol garis" type="button" id="awanSimpanServer"><span>Simpan server</span></button><button class="tombol garis" type="button" id="awanBawaan"><span>Pakai bawaan</span></button></div>
+          </details>
+        </article>
         <article class="panel aksi" data-bagian="panel">
           <h2>Logo &amp; foto barang</h2><p>Foto tampil di tombol barang &amp; daftar catatan. Diperkecil otomatis (maks 400px).</p>
           <div class="baris-tombol">
@@ -362,6 +391,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="cetak" id="cetak" aria-hidden="true"></div>
 <script src="gudang.js"></script>
+<script src="sinkron.js"></script>
 <script src="pindai.js"></script>
 <script src="kode.js"></script>
 <script src="app.js"></script>
